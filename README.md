@@ -2,7 +2,7 @@
 
 コードがわかる初心者が、はじめての1曲を作るためのブラウザアプリです。
 
-▶ アプリを開く: https://takayamakeita0128-cmd.github.io/sakkyoku-helper/
+▶ アプリを開く: https://sakkyokuhelper.github.io/
 
 - 雰囲気を選ぶと、キー・テンポ・コード進行を提案
 - コードパレットとヒントで進行を作る
