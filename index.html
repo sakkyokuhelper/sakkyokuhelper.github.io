@@ -183,8 +183,11 @@
   .cell.ct.root { background: #cfe8ff; }     /* その中でもルート音 */
   .cell.avoid { background: #fde8e8; }       /* コードとぶつかりやすい音（短調のⅤのとき） */
   .cell:hover { background: #fff2c2; }
+  .roll-body { user-select: none; }   /* ドラッグ中に文字が選択されないように */
+  .roll-body.dragging, .roll-body.dragging .cell { cursor: ew-resize; }
   .note {
     position: absolute; background: #ff8a3d; border: 1px solid #d9631a; border-radius: 4px;
+    border-right: 4px solid #d9631a;   /* 右はしを太くして「ここまで鳴る」を見やすく */
     pointer-events: none;   /* 音符の上をクリックしても下のマスが反応するように */
   }
   .playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #e53935; pointer-events: none; display: none; }
@@ -335,7 +338,7 @@
       </span>
     </div>
     <div class="small">
-      マスをクリックで音を置く／置いた音をクリックで消す。
+      マスをクリックで音を置く／<b>押したまま右へドラッグで長さをのばす</b>／置いた音をドラッグで長さを変える／置いた音をクリックで消す。
       PCのキーボード <span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span><span class="kbd">F</span><span class="kbd">G</span><span class="kbd">H</span><span class="kbd">J</span><span class="kbd">K</span><span class="kbd">L</span>
       で音を試せます（<span class="kbd">Z</span> 低い音域／<span class="kbd">X</span> 高い音域）。
     </div>
@@ -1244,19 +1247,52 @@ $("chordStyle").addEventListener("change", e => {
   if (S.chordStyle === "arp") learn("アルペジオ");
 });
 
-// --- ピアノロールのクリック ---
-$("rollBody").addEventListener("click", e => {
-  const el = e.target.closest(".cell"); if (!el) return;
-  const c = Number(el.dataset.c), row = Number(el.dataset.r);
+// --- ピアノロールの操作（押す → ドラッグ → 離す）---
+// mousedown（押した）：音を置く。すでに音があれば、その音をつかむ
+// mousemove（動かした）：つかんでいる音の長さを、マウスの位置まで変える
+// mouseup（離した）：おしまい。音をつかんだまま動かさずに離したら、その音を消す
+let drag = null;   // ドラッグ中の情報。ドラッグしていないときは null
+
+// マウスの位置 → ピアノロールの「何列目・何段目」か
+function rollPos(e) {
+  const r = $("rollBody").getBoundingClientRect();
+  const cols = S.barCount * STEPS;
+  const c = Math.max(0, Math.min(cols - 1, Math.floor((e.clientX - r.left) / CW)));
+  const row = ROWS - 1 - Math.floor((e.clientY - r.top) / CH);
+  return { c, row };
+}
+$("rollBody").addEventListener("mousedown", e => {
+  if (e.button !== 0 || !e.target.closest(".cell")) return;   // 左ボタンでマスを押したときだけ
+  e.preventDefault();
+  const { c, row } = rollPos(e);
   learn("ピアノロール"); learn("コードトーン");
-  // そこに同じ高さの音がすでにあれば消す
   const hit = S.melody.find(n => n.row === row && n.start <= c && c < n.start + n.len);
   if (hit) {
-    S.melody = S.melody.filter(n => n !== hit);
+    // すでにある音をつかむ。base＝その音を除いたメロディ（長さを変えるたびに、ここから作り直す）
+    drag = { start: hit.start, row, base: S.melody.filter(n => n !== hit), lastC: c, moved: false, existing: true };
   } else {
+    drag = { start: c, row, base: S.melody.slice(), lastC: c, moved: false, existing: false };
     addNote(c, Number($("noteLen").value), row);
     playNoteNow(row);
   }
+  $("rollBody").classList.add("dragging");
+  renderRoll();
+});
+document.addEventListener("mousemove", e => {
+  if (!drag) return;
+  const { c } = rollPos(e);
+  if (c === drag.lastC) return;              // 同じマスの中なら何もしない
+  drag.lastC = c; drag.moved = true;
+  const len = Math.max(1, c - drag.start + 1);   // 押し始めの位置からマウスのマスまで
+  S.melody = drag.base.slice();
+  addNote(drag.start, len, drag.row);
+  renderRoll();
+});
+document.addEventListener("mouseup", () => {
+  if (!drag) return;
+  if (drag.existing && !drag.moved) S.melody = drag.base;   // つかんだだけで離した → 消す
+  drag = null;
+  $("rollBody").classList.remove("dragging");
   renderRoll();
 });
 // メロディは「同時に1音」なので、重なる音は短くしたり消したりする
