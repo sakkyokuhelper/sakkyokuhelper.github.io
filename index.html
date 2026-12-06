@@ -168,6 +168,7 @@
   .cell.barline { border-left: 2px solid #bbb; }
   .cell.ct { background: #e6f4ff; }          /* コードトーン（安心する音） */
   .cell.ct.root { background: #cfe8ff; }     /* その中でもルート音 */
+  .cell.avoid { background: #fde8e8; }       /* コードとぶつかりやすい音（短調のⅤのとき） */
   .cell:hover { background: #fff2c2; }
   .note {
     position: absolute; background: #ff8a3d; border: 1px solid #d9631a; border-radius: 4px;
@@ -314,6 +315,7 @@
       <span class="small">
         <span class="legend" style="background:#e6f4ff"></span>安心する音（コードトーン）
         <span class="legend" style="background:#cfe8ff"></span>ルート音
+        <span class="legend" style="background:#fde8e8"></span>ぶつかりやすい音
       </span>
     </div>
     <div class="small">
@@ -377,12 +379,31 @@
 // ① 音楽のデータ（音の名前・スケール・コードの種類など）
 // =========================================================
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const FLAT_NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];   // ♭系のキーで使う書き方
 const SOLFA      = ["ド", "レ", "ミ", "ファ", "ソ", "ラ", "シ"];   // キーの1〜7番目の音（移動ド）
 const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11];                       // 全全半全全全半
 const CHORD_TYPES = ["", "m", "m", "", "", "m", "m(♭5)"];
 const DEGREES     = ["Ⅰ", "Ⅱm", "Ⅲm", "Ⅳ", "Ⅴ", "Ⅵm", "Ⅶm(♭5)"];
 // コードの役割（機能）。T=トニック、SD=サブドミナント、D=ドミナント
 const FUNCS = ["T", "SD", "T", "SD", "D", "T", "D"];
+
+// ---- マイナーキー（短調）用のデータ ----
+// 短調は「ラ」から始まる音の並び（ナチュラルマイナースケール）。Aマイナーなら ラシドレミファソ。
+const MINOR_SCALE = [0, 2, 3, 5, 7, 8, 10];                       // 全半全全半全全
+const SOLFA_MINOR = ["ラ", "シ", "ド", "レ", "ミ", "ファ", "ソ"];   // 短調は主音を「ラ」と読む
+// 短調で使うコード。7つのダイアトニックコード＋よく使う「Ⅴ（メジャー）」の8つ。
+//  s：スケールの何番目の音から作るか（0〜6）
+//  raise3：3番目の音を半音上げる（ⅤmをⅤにする＝ハーモニックマイナー）
+const MINOR_CHORDS = [
+  { s: 0, type: "m",     deg: "Ⅰm",       func: "T"  },
+  { s: 1, type: "m(♭5)", deg: "Ⅱm(♭5)",   func: "SD" },
+  { s: 2, type: "",      deg: "♭Ⅲ",       func: "T"  },
+  { s: 3, type: "m",     deg: "Ⅳm",       func: "SD" },
+  { s: 4, type: "m",     deg: "Ⅴm",       func: "D"  },
+  { s: 5, type: "",      deg: "♭Ⅵ",       func: "SD" },
+  { s: 6, type: "",      deg: "♭Ⅶ",       func: "D"  },
+  { s: 4, type: "",      deg: "Ⅴ",        func: "D", raise3: true },
+];
 const FUNC_INFO = {
   T:  { term: "トニック",       text: "安定していて、曲の「家」のような響き。" },
   SD: { term: "サブドミナント", text: "家から一歩出かけるような、広がる響き。" },
@@ -419,13 +440,69 @@ const PRESETS = [
   { id: "twofive", name: "ツーファイブ",     degs: [1, 4, 0, 0] },
 ];
 
+// ---- 短調のコードのつながり（番号は MINOR_CHORDS の順番。7 は Ⅴ（メジャー））----
+const MINOR_TRANSITIONS = {
+  "0-5": { text: "Ⅰm→♭Ⅵ：暗い家から、ふわっと明るいコードへ。切ない曲の定番の出だしです。" },
+  "0-3": { text: "Ⅰm→Ⅳm：マイナー同士で、しっとり沈んでいく動きです。" },
+  "0-6": { text: "Ⅰm→♭Ⅶ：一歩下がるような動き。ロックやバラードで多い流れです。" },
+  "0-7": { text: "Ⅰm→Ⅴ：緊張をつくって、またⅠmに戻りたくさせる動きです。", term: "ハーモニックマイナー" },
+  "0-4": { text: "Ⅰm→Ⅴm：落ち着いたまま、少しだけ緊張させる動きです。" },
+  "1-7": { text: "Ⅱm(♭5)→Ⅴ：「マイナーのツーファイブ」。このあとⅠmへ行くと、とても自然です。", term: "ツーファイブ" },
+  "2-5": { text: "♭Ⅲ→♭Ⅵ：明るいコード同士の動き。切なさの中の、明るい場面になります。" },
+  "2-3": { text: "♭Ⅲ→Ⅳm：明るさから、またしっとりした響きへ戻ります。" },
+  "3-7": { text: "Ⅳm→Ⅴ：暗さから緊張へ。Ⅰmへの解決を強く待たせます。" },
+  "3-0": { text: "Ⅳm→Ⅰm：静かに家へ戻る、やさしい終わり方です。" },
+  "3-6": { text: "Ⅳm→♭Ⅶ：となりのコードへ持ち上がる動き。このあと♭Ⅲへ行くと明るく抜けます。" },
+  "4-0": { text: "Ⅴm→Ⅰm：緊張が弱いぶん、ひかえめで素朴な解決です。" },
+  "5-6": { text: "♭Ⅵ→♭Ⅶ：一段ずつ上がって、盛り上がる動き。このあとⅠmへ行くとドラマチックです。" },
+  "5-7": { text: "♭Ⅵ→Ⅴ：半音で下がるベースが、切なさと緊張を一気に高めます。" },
+  "5-3": { text: "♭Ⅵ→Ⅳm：明るさから、しっとり沈む動きです。" },
+  "6-0": { text: "♭Ⅶ→Ⅰm：一段上がって家へ。ロックっぽい力強い終わり方です。" },
+  "6-2": { text: "♭Ⅶ→♭Ⅲ：短調の中で、ぱっと明るい長調の景色に変わります。", term: "平行調" },
+  "6-5": { text: "♭Ⅶ→♭Ⅵ：一段ずつ下がっていく、哀愁のある動きです。" },
+  "7-0": { text: "Ⅴ→Ⅰm：「ドミナントモーション」。短調でいちばん「解決した！」と感じる動きです。", term: "ドミナントモーション" },
+  "7-5": { text: "Ⅴ→♭Ⅵ：「偽終止」。Ⅰmに行くと見せかけて、明るくかわします。", term: "偽終止" },
+};
+const MINOR_NEXT_HINTS = { 0: [5, 3, 6], 1: [7], 2: [5, 3], 3: [7, 0, 6], 4: [0, 5], 5: [6, 7, 3], 6: [0, 2], 7: [0, 5] };
+// 短調のプリセット。desc は選んだときに出す説明、term は図鑑に登録する用語
+const MINOR_PRESETS = [
+  { id: "m-komuro", name: "小室進行",             degs: [0, 5, 6, 2], term: "小室進行",
+    desc: "Ⅰm→♭Ⅵ→♭Ⅶ→♭Ⅲ。長調で習った小室進行（Ⅵm→Ⅳ→Ⅴ→Ⅰ）と同じコードを、短調の目で見たものです。" },
+  { id: "m-oudou", name: "王道進行",              degs: [5, 6, 4, 0], term: "王道進行",
+    desc: "♭Ⅵ→♭Ⅶ→Ⅴm→Ⅰm。長調の王道進行（Ⅳ→Ⅴ→Ⅲm→Ⅵm）と同じコードです。短調の目で見ると、Ⅰmで落ち着いて終わります。" },
+  { id: "andalusia", name: "アンダルシア進行",    degs: [0, 6, 5, 7], term: "アンダルシア進行",
+    desc: "Ⅰm→♭Ⅶ→♭Ⅵ→Ⅴ。ベースが一段ずつ下がっていく、情熱的で哀愁のある進行です。" },
+  { id: "m-three", name: "マイナー・スリーコード", degs: [0, 3, 7, 0], term: "ハーモニックマイナー",
+    desc: "Ⅰm→Ⅳm→Ⅴ→Ⅰm。短調の基本の3つのコード。Ⅴだけメジャーにすると、Ⅰmへの戻り方がぐっと強くなります。" },
+  { id: "m-twofive", name: "マイナーのツーファイブ", degs: [1, 7, 0, 0], term: "ツーファイブ",
+    desc: "Ⅱm(♭5)→Ⅴ→Ⅰm。短調版のツーファイブ。ジャズやおしゃれなポップスでよく出てきます。" },
+];
+
+// ---- 長調・短調をまとめて扱うための入れ物 ----
+// プログラムのほかの場所は、いまのキーが長調か短調かを気にせず M() から必要なデータを取ります。
+const MODES = {
+  major: {
+    name: "メジャー", suffix: "", scale: MAJOR_SCALE, solfa: SOLFA,
+    chords: DEGREES.map((deg, i) => ({ s: i, type: CHORD_TYPES[i], deg, func: FUNCS[i] })),
+    transitions: TRANSITIONS, nextHints: NEXT_HINTS,
+    presets: PRESETS.map(p => ({ ...p, term: p.name, desc: null })),
+  },
+  minor: {
+    name: "マイナー", suffix: "m", scale: MINOR_SCALE, solfa: SOLFA_MINOR,
+    chords: MINOR_CHORDS, transitions: MINOR_TRANSITIONS, nextHints: MINOR_NEXT_HINTS,
+    presets: MINOR_PRESETS,
+  },
+};
+function M() { return MODES[S.mode]; }
+
 // ---- 雰囲気ごとのおすすめ設定 ----
 const MOODS = [
   { id: "bright", name: "明るい",   emoji: "☀️", key: 0, tempo: 120, preset: "pop",    rhythm: "quarter", drum: "8beat", style: "strum" },
-  { id: "sad",    name: "切ない",   emoji: "🌙", key: 9, tempo: 84,  preset: "komuro", rhythm: "sync",    drum: "slow",  style: "arp" },
+  { id: "sad",    name: "切ない",   emoji: "🌙", key: 9, mode: "minor", tempo: 84,  preset: "m-komuro",  rhythm: "sync",    drum: "slow",  style: "arp" },
   { id: "rock",   name: "ロック",   emoji: "🎸", key: 4, tempo: 140, preset: "three",  rhythm: "busy",    drum: "8beat", style: "strum" },
   { id: "ballad", name: "バラード", emoji: "🕯️", key: 7, tempo: 70,  preset: "canon",  rhythm: "long",    drum: "slow",  style: "arp" },
   { id: "fresh",  name: "爽やか",   emoji: "🍃", key: 2, tempo: 128, preset: "oudou",  rhythm: "dotted",  drum: "four",  style: "strum" },
+  { id: "cool",   name: "クール",   emoji: "🌃", key: 4, mode: "minor", tempo: 100, preset: "andalusia", rhythm: "sync",    drum: "four",  style: "strum" },
 ];
 
 // ---- メロディのリズムの型（1小節＝8分音符8つ。[始まる位置, 長さ]）----
@@ -450,9 +527,9 @@ const TERMS = {
   "キー": "曲の中心になる音と、使う音のグループ。キーCなら「ド」が中心で、ドレミファソラシ（ピアノの白鍵）を主に使います。",
   "ダイアトニックコード": "キーの音だけで作れる7つのコード。この中から選べば、まず外れません。パレットに並んでいるのがこれです。",
   "度数（ローマ数字）": "キーの何番目の音から作ったコードかを Ⅰ〜Ⅶ で表したもの。キーが変わっても役割は同じなので、進行を覚えるのに便利です。",
-  "トニック": "Ⅰ・Ⅲm・Ⅵm。安定していて「家」のような役割。曲の始まりや終わりによく使います。",
-  "サブドミナント": "Ⅱm・Ⅳ。家から少し出かける、広がる感じの役割です。",
-  "ドミナント": "Ⅴ・Ⅶm(♭5)。緊張感があり、トニックに戻りたくなる役割です。",
+  "トニック": "長調ではⅠ・Ⅲm・Ⅵm、短調ではⅠm・♭Ⅲ。安定していて「家」のような役割。曲の始まりや終わりによく使います。",
+  "サブドミナント": "長調ではⅡm・Ⅳ、短調ではⅡm(♭5)・Ⅳm・♭Ⅵ。家から少し出かける、広がる感じの役割です。",
+  "ドミナント": "長調ではⅤ・Ⅶm(♭5)、短調ではⅤ・Ⅴm・♭Ⅶ。緊張感があり、トニックに戻りたくなる役割です。",
   "減三和音": "Ⅶm(♭5)のように、5番目の音が半音低いコード。不安定な響きで、つなぎ役に使います。",
   "ドミナントモーション": "Ⅴ→Ⅰ の動き。緊張がほどけて「解決した」と強く感じます。",
   "偽終止": "Ⅴ→Ⅵm のように、Ⅰに行くと見せかけて別のコードへ進むこと。切なさや「まだ続く」感じが出ます。",
@@ -475,6 +552,11 @@ const TERMS = {
   "アルペジオ": "コードの音を1つずつ順番に鳴らす弾き方です。",
   "8ビート": "ハイハットを8分音符で刻む、ロックやポップスの基本のドラムパターンです。",
   "4つ打ち": "バスドラムを毎拍「ドン・ドン・ドン・ドン」と鳴らす、ダンス系のリズムです。",
+  "メジャーキー（長調）": "ドから始まる「ドレミファソラシ」の並びを使うキー。明るく、はっきりした響きになります。",
+  "マイナーキー（短調）": "ラから始まる「ラシドレミファソ」の並びを使うキー。切ない・暗い・クールな響きになります。コード名に m が付くコード（Am など）が曲の中心です。",
+  "平行調": "同じ音の並びを使う長調と短調のペア。CメジャーとAマイナーは、どちらも白鍵だけ。だから同じコード進行でも、どこを「家」と感じるかで明るくも切なくもなります。",
+  "ハーモニックマイナー": "短調で、Ⅴm を Ⅴ（メジャー）に変えて使うこと。Aマイナーなら Em→E。3番目の音（ソ→ソ#）が主音のすぐ下に来るので、Ⅰm に戻る力がぐっと強くなります。そのコードの間は、メロディの「ソ」がぶつかりやすいので注意。",
+  "アンダルシア進行": "Ⅰm→♭Ⅶ→♭Ⅵ→Ⅴ。スペインのフラメンコでおなじみの、ベースが一段ずつ下がる進行。情熱的で哀愁があります。",
   "MIDI": "「どの音を・いつ・どれくらいの長さで」鳴らすかを記録したデータ。音そのものではないので、DAWで好きな音色に変えられます。",
 };
 
@@ -484,10 +566,11 @@ const TERMS = {
 // =========================================================
 // プログラムのあちこちで使う情報は、この S（State＝状態）に入れておきます。
 const S = {
-  key: 0,                 // キー（0=C, 1=C#, …）
+  key: 0,                 // キーの主音（0=C, 1=C#, …）
+  mode: "major",          // "major"＝メジャー（長調）, "minor"＝マイナー（短調）
   tempo: 100,             // BPM
   barCount: 4,            // 小節数
-  progression: [null, null, null, null],  // 各小節のコード（度数）。null は空き
+  progression: [null, null, null, null],  // 各小節のコード（M().chords の何番目か）。null は空き
   melody: [],             // メロディの音符 {start, len, row}（位置と長さは8分音符いくつ分か）
   rhythmId: "quarter",
   drumId: "8beat",
@@ -506,27 +589,34 @@ const $ = id => document.getElementById(id);   // 画面の部品を名前で取
 // =========================================================
 // ③ 音楽の計算
 // =========================================================
-// キーの degree 番目のコードの構成音（半音の数）を返す。例：キーC・0番 → [0,4,7]
+// いまのキーの degree 番目のコードの構成音（半音の数）を返す。例：Cメジャー・0番 → [0,4,7]
 function getChordNotes(keyRoot, degree) {
+  const ch = M().chords[degree], scale = M().scale;
   const notes = [];
   for (let i = 0; i < 3; i++) {
-    const step = degree + i * 2;                       // スケールを1つ飛ばしで3つ
-    notes.push(keyRoot + MAJOR_SCALE[step % 7] + Math.floor(step / 7) * 12);
+    const step = ch.s + i * 2;                         // スケールを1つ飛ばしで3つ
+    notes.push(keyRoot + scale[step % 7] + Math.floor(step / 7) * 12);
   }
+  if (ch.raise3) notes[1] += 1;                        // ハーモニックマイナーのⅤ：3番目の音を半音上げる
   const shift = Math.floor(notes[0] / 12) * 12;        // ルートを0〜11に収める
   return notes.map(n => n - shift);
 }
+// 音の名前。♭が付くキー（F, B♭, Dm, Cm など）では D# ではなく E♭ のように書きます。
+const KEY_SIG = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5];   // 長調の調号（＋は#の数、−は♭の数）
+function keySig() { return KEY_SIG[(S.key + (S.mode === "minor" ? 3 : 0)) % 12]; }  // 短調は3半音上の長調と同じ
+function noteName(pc) { return (keySig() < 0 ? FLAT_NAMES : NOTE_NAMES)[((pc % 12) + 12) % 12]; }
+function keyLabel() { return noteName(S.key) + M().suffix; }            // 例：「C」「Am」
 function chordName(degree) {
   const notes = getChordNotes(S.key, degree);
-  return NOTE_NAMES[notes[0] % 12] + CHORD_TYPES[degree];
+  return noteName(notes[0]) + M().chords[degree].type;
 }
 // ピアノロールの段（row）→ MIDIの音番号。段は「スケールの何番目か」で数えるので、
 // キーを変えるとメロディも自動で移調されます。
 function rowToMidi(row) {
   const base = 60 + S.key - (S.key >= 8 ? 12 : 0);    // 真ん中のドあたりから
-  return base + MAJOR_SCALE[row % 7] + Math.floor(row / 7) * 12;
+  return base + M().scale[row % 7] + Math.floor(row / 7) * 12;
 }
-function midiName(m) { return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1); }
+function midiName(m) { return noteName(m) + (Math.floor(m / 12) - 1); }
 // その小節で鳴っているコード（空きなら直前のコード、なければⅠ）
 function barDegree(b) {
   for (let i = b; i >= 0; i--) if (S.progression[i] !== null) return S.progression[i];
@@ -534,8 +624,16 @@ function barDegree(b) {
 }
 // コードトーンの段かどうか（段のスケール番号が、コードの1・3・5番目と同じか）
 function isChordTone(row, degree) {
-  const r = row % 7;
-  return r === degree || r === (degree + 2) % 7 || r === (degree + 4) % 7;
+  const r = row % 7, ch = M().chords[degree];
+  if (ch.raise3 && r === (ch.s + 2) % 7) return false;   // 半音上げた3番目の音は、この段にはない
+  return r === ch.s || r === (ch.s + 2) % 7 || r === (ch.s + 4) % 7;
+}
+// ルート音の段かどうか
+function isRoot(row, degree) { return row % 7 === M().chords[degree].s; }
+// コードとぶつかりやすい段かどうか（短調のⅤのとき、半音上げる前の音＝「ソ」の段）
+function isAvoid(row, degree) {
+  const ch = M().chords[degree];
+  return !!ch.raise3 && row % 7 === (ch.s + 2) % 7;
 }
 
 
@@ -797,16 +895,16 @@ function render() {
 function renderPalette() {
   const empty = S.progression.indexOf(null);
   let hints = [];
-  if (empty === 0) hints = [0];                                  // 最初はⅠがおすすめ
-  else if (empty > 0) hints = NEXT_HINTS[S.progression[empty - 1]] || [];
+  if (empty === 0) hints = [0];                                  // 最初はⅠ（短調ならⅠm）がおすすめ
+  else if (empty > 0) hints = M().nextHints[S.progression[empty - 1]] || [];
 
-  $("palette").innerHTML = DEGREES.map((deg, d) => {
+  $("palette").innerHTML = M().chords.map((ch, d) => {
     const notes = getChordNotes(S.key, d);
-    const shape = guitarShape(notes[0] % 12, CHORD_TYPES[d]);
-    const f = FUNCS[d];
+    const shape = guitarShape(notes[0] % 12, ch.type);
+    const f = ch.func;
     return `<button class="chord-btn${hints.includes(d) ? " hint" : ""}" data-d="${d}">
       <span class="cname">${chordName(d)}</span>
-      <span class="degree">${deg}</span>
+      <span class="degree">${ch.deg}</span>
       <span class="func ${f}">${FUNC_INFO[f].term}</span>
       ${diagramSVG(shape)}
     </button>`;
@@ -818,7 +916,7 @@ function renderProgression() {
   $("progression").innerHTML = S.progression.map((d, i) =>
     `<div class="bar${d !== null ? " filled" : ""}" data-i="${i}">
        <span class="bar-no">${i + 1}</span>
-       ${d !== null ? chordName(d) + `<span class="degree">${DEGREES[d]}</span>` : ""}
+       ${d !== null ? chordName(d) + `<span class="degree">${M().chords[d].deg}</span>` : ""}
      </div>`).join("");
 }
 
@@ -842,7 +940,7 @@ function renderRoll() {
   let labels = '<div class="head"></div>';
   for (let row = ROWS - 1; row >= 0; row--) {
     const tonic = row % 7 === 0;
-    labels += `<div class="lbl${tonic ? " tonic" : ""}" data-row="${row}">${tonic ? "★" : ""}${midiName(rowToMidi(row))}<small>${SOLFA[row % 7]}</small></div>`;
+    labels += `<div class="lbl${tonic ? " tonic" : ""}" data-row="${row}">${tonic ? "★" : ""}${midiName(rowToMidi(row))}<small>${M().solfa[row % 7]}</small></div>`;
   }
   $("rollLabels").innerHTML = labels;
 
@@ -865,7 +963,8 @@ function renderRoll() {
       const d = S.progression[Math.floor(c / STEPS)];
       let cls = "cell";
       if (c % STEPS === 0) cls += " barline"; else if (c % 2 === 0) cls += " beat";
-      if (d !== null && isChordTone(row, d)) cls += row % 7 === d ? " ct root" : " ct";
+      if (d !== null && isChordTone(row, d)) cls += isRoot(row, d) ? " ct root" : " ct";
+      else if (d !== null && isAvoid(row, d)) cls += " avoid";
       html += `<div class="${cls}" data-c="${c}" data-r="${row}" style="left:${c * CW}px;top:${(ROWS - 1 - row) * CH}px;width:${CW}px;height:${CH}px"></div>`;
     }
   }
@@ -882,14 +981,20 @@ function renderMoods() {
   $("moods").innerHTML = MOODS.map(m =>
     `<div class="mood${m.id === S.moodId ? " selected" : ""}" data-id="${m.id}">
        <span class="emoji">${m.emoji}</span><span class="name">${m.name}</span>
-       <div class="info">${NOTE_NAMES[m.key]} / ${m.tempo} BPM</div></div>`).join("");
+       <div class="info">${moodKeyLabel(m)} / ${m.tempo} BPM</div></div>`).join("");
+}
+// 雰囲気カードに出すキー名（例：「C」「Am」）
+function moodKeyLabel(m) {
+  const mode = m.mode || "major";
+  const sig = KEY_SIG[(m.key + (mode === "minor" ? 3 : 0)) % 12];
+  return (sig < 0 ? FLAT_NAMES : NOTE_NAMES)[m.key] + MODES[mode].suffix;
 }
 function renderPresets() {
-  $("presets").innerHTML = "プリセット：" + PRESETS.map(p =>
+  $("presets").innerHTML = "プリセット：" + M().presets.map(p =>
     `<button class="btn" data-id="${p.id}">${p.name}</button>`).join("");
 }
 function syncTopbar() {
-  $("keySelect").value = S.key;
+  $("keySelect").value = S.key + ":" + S.mode;
   $("tempo").value = S.tempo;
   $("barCount").value = S.barCount;
 }
@@ -905,13 +1010,14 @@ $("moods").addEventListener("click", e => {
   const m = MOODS.find(x => x.id === el.dataset.id);
   S.moodId = m.id; S.key = m.key; S.tempo = m.tempo;
   S.rhythmId = m.rhythm; S.drumId = m.drum; S.chordStyle = m.style;
-  const p = PRESETS.find(x => x.id === m.preset);
-  $("suggest").innerHTML = `キー <b>${NOTE_NAMES[m.key]} メジャー</b>・テンポ <b>${m.tempo}</b> にしました（上のバーで変えられます）。
+  setMode(m.mode || "major");
+  const p = M().presets.find(x => x.id === m.preset);
+  $("suggest").innerHTML = `キー <b>${keyLabel()}（${noteName(S.key)} ${M().name}）</b>・テンポ <b>${m.tempo}</b> にしました（上のバーで変えられます）。
     おすすめの進行は「<b>${p.name}</b>」です。
     <button class="btn" id="usePreset">この進行を入れる</button>`;
   $("usePreset").onclick = () => applyPreset(p);
-  renderMoods(); syncTopbar(); render();
-  learn("キー"); learn("BPM");
+  renderMoods(); renderPresets(); syncTopbar(); render();
+  learn("キー"); learn("BPM"); learnMode();
 });
 
 // --- コードを押す：鳴らして、空いている小節に入れる ---
@@ -920,8 +1026,9 @@ $("palette").addEventListener("click", e => {
   const d = Number(el.dataset.d);
   playChordNow(d);
   learn("ダイアトニックコード"); learn("度数（ローマ数字）");
-  learn(FUNC_INFO[FUNCS[d]].term);
-  if (d === 6) learn("減三和音");
+  learn(FUNC_INFO[M().chords[d].func].term);
+  if (M().chords[d].type === "m(♭5)") learn("減三和音");
+  if (M().chords[d].raise3) learn("ハーモニックマイナー");
 
   const empty = S.progression.indexOf(null);
   if (empty === -1) {
@@ -937,14 +1044,16 @@ $("palette").addEventListener("click", e => {
 
 // 「なぜ合うのか」を一言で出す
 function explainChord(prev, d) {
-  const fi = FUNC_INFO[FUNCS[d]];
-  let msg = `💡 <b>${chordName(d)}（${DEGREES[d]}）</b> は ${fi.term}：${fi.text}`;
-  const tr = prev !== null ? TRANSITIONS[prev + "-" + d] : null;
+  const ch = M().chords[d];
+  const fi = FUNC_INFO[ch.func];
+  let msg = `💡 <b>${chordName(d)}（${ch.deg}）</b> は ${fi.term}：${fi.text}`;
+  if (ch.raise3) msg += "　短調でも、ここだけメジャーにすると Ⅰm に戻る力が強くなります（ハーモニックマイナー）。";
+  const tr = prev !== null ? M().transitions[prev + "-" + d] : null;
   if (tr) {
     msg = `💡 <b>${chordName(prev)} → ${chordName(d)}</b>　${tr.text}`;
     if (tr.term) learn(tr.term);
   } else if (prev === null && d === 0) {
-    msg += "　Ⅰから始めると、どっしり安定したスタートになります。";
+    msg += `　${ch.deg}から始めると、どっしり安定したスタートになります。`;
   }
   $("explain").innerHTML = msg;
 }
@@ -959,14 +1068,15 @@ $("progression").addEventListener("click", e => {
 // --- プリセット ---
 $("presets").addEventListener("click", e => {
   const el = e.target.closest("button"); if (!el) return;
-  applyPreset(PRESETS.find(p => p.id === el.dataset.id));
+  applyPreset(M().presets.find(p => p.id === el.dataset.id));
 });
 function applyPreset(p) {
   if (p.degs.length > S.barCount) setBarCount(p.degs.length);
   // 4小節の進行を8小節に入れるときは2回くり返す
   S.progression = S.progression.map((_, i) => p.degs[i % p.degs.length]);
-  $("explain").innerHTML = `💡 <b>${p.name}</b>：${TERMS[p.name]}`;
-  learn(p.name);
+  $("explain").innerHTML = `💡 <b>${p.name}</b>：${p.desc || TERMS[p.term]}`;
+  learn(p.term);
+  if (S.mode === "minor" && (p.term === "小室進行" || p.term === "王道進行")) learn("平行調");
   render();
   playChordNow(p.degs[0]);
 }
@@ -989,11 +1099,29 @@ $("clearChords").addEventListener("click", () => {
 
 // --- 上のバー ---
 $("keySelect").addEventListener("change", e => {
-  S.key = Number(e.target.value);
-  learn("キー");
-  if (S.progression.some(d => d !== null)) learn("移調");
-  render();
+  const [key, mode] = e.target.value.split(":");   // 値は「9:minor」のような形
+  const modeChanged = mode !== S.mode;
+  S.key = Number(key);
+  setMode(mode);
+  learn("キー"); learnMode();
+  if (!modeChanged && S.progression.some(d => d !== null)) learn("移調");
+  if (modeChanged && S.progression.some(d => d !== null)) {
+    toast(`${M().name}キーに切りかえました。コードとメロディも${S.mode === "minor" ? "短調" : "長調"}の響きになります`);
+  }
+  renderPresets(); syncTopbar(); render();
 });
+
+// 長調・短調を切りかえる。
+// コード進行は「何番目のコードか」で覚えているので、そのまま新しいキーの同じ番目のコードになります。
+// （短調にしかない8番目の「Ⅴ」は、長調では「Ⅴ」＝5番目に置きかえます）
+function setMode(mode) {
+  if (!MODES[mode] || mode === S.mode) return;
+  S.mode = mode;
+  S.progression = S.progression.map(d => d !== null && d >= M().chords.length ? 4 : d);
+}
+function learnMode() {
+  learn(S.mode === "minor" ? "マイナーキー（短調）" : "メジャーキー（長調）");
+}
 $("tempo").addEventListener("change", e => {
   S.tempo = Math.min(220, Math.max(40, Number(e.target.value) || 100));
   syncTopbar(); learn("BPM");
@@ -1129,6 +1257,7 @@ function generateMelody(style, seed) {
         if (prev <= 2) dir = 1;                                                  // 低すぎたら上へ
         row = prev + dir * (1 + Math.floor(rnd() * style.step));                // となりへ
         row = Math.max(0, Math.min(ROWS - 1, row));
+        if (isAvoid(row, deg)) row = row > 0 && row - 1 !== prev ? row - 1 : row + 1;  // ぶつかる音はよける
       }
       out.push({ start: b * STEPS + st, len, row });
       prev = row;
@@ -1197,11 +1326,10 @@ function exportMidi() {
   };
   // トラック0：テンポ・拍子・調
   const mpqn = Math.round(60000000 / S.tempo);           // 1拍が何マイクロ秒か
-  const SHARPS = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5];
   const t0 = [name("Song"),
     { tick: 0, order: -1, data: [0xFF, 0x51, 3, (mpqn >> 16) & 255, (mpqn >> 8) & 255, mpqn & 255] },
     { tick: 0, order: -1, data: [0xFF, 0x58, 4, 4, 2, 24, 8] },
-    { tick: 0, order: -1, data: [0xFF, 0x59, 2, SHARPS[S.key] & 255, 0] }];
+    { tick: 0, order: -1, data: [0xFF, 0x59, 2, keySig() & 255, S.mode === "minor" ? 1 : 0] }];   // 調号と長調/短調
   // トラック1：コード（チャンネル1）
   const t1 = [name("Chords"), { tick: 0, order: -1, data: [0xC0, 0] }];
   S.progression.forEach((d, b) => {
@@ -1220,7 +1348,7 @@ function exportMidi() {
   const blob = new Blob([bytes], { type: "audio/midi" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `my-song_${NOTE_NAMES[S.key].replace("#", "s")}_${S.tempo}bpm.mid`;
+  a.download = `my-song_${keyLabel().replace("#", "s").replace("♭", "b")}_${S.tempo}bpm.mid`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   learn("MIDI");
@@ -1232,10 +1360,17 @@ $("exportBtn").addEventListener("click", exportMidi);
 // =========================================================
 // 最初に画面を作る
 // =========================================================
-NOTE_NAMES.forEach((n, i) => {
-  const o = document.createElement("option");
-  o.value = i; o.textContent = n + " メジャー";
-  $("keySelect").appendChild(o);
+// キーの選択肢：「メジャー（長調）」「マイナー（短調）」の2つのグループに12個ずつ
+["major", "minor"].forEach(mode => {
+  const group = document.createElement("optgroup");
+  group.label = mode === "major" ? "メジャー（長調）明るい" : "マイナー（短調）切ない・暗い";
+  for (let i = 0; i < 12; i++) {
+    const o = document.createElement("option");
+    o.value = i + ":" + mode;
+    o.textContent = moodKeyLabel({ key: i, mode }) + " " + MODES[mode].name;
+    group.appendChild(o);
+  }
+  $("keySelect").appendChild(group);
 });
 renderMoods();
 renderPresets();
