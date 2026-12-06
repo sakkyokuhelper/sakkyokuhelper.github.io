@@ -30,10 +30,10 @@
   .topbar {
     position: sticky; top: 0; z-index: 10;
     background: #2f3640; color: white;
-    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
-    padding: 10px 24px; font-size: 14px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 10px 18px; font-size: 14px;
   }
-  .topbar h1 { font-size: 17px; margin: 0 12px 0 0; }
+  .topbar h1 { font-size: 17px; margin: 0 8px 0 0; }
   .topbar select, .topbar input[type=number] { font-size: 14px; padding: 3px 6px; border-radius: 6px; border: none; }
   .topbar input[type=number] { width: 60px; }
   .topbar .play {
@@ -41,6 +41,20 @@
     background: #ffd23f; color: #2b2b2b; font-weight: bold; cursor: pointer;
   }
   .topbar label { cursor: pointer; }
+  .topbar .tool {
+    font-size: 15px; padding: 3px 10px; border-radius: 8px; border: 1px solid #6b7480;
+    background: transparent; color: white; cursor: pointer;
+  }
+  .topbar .tool:hover:not(:disabled) { background: #48525f; }
+  .topbar .tool:disabled { opacity: 0.35; cursor: default; }
+
+  /* ---- はじめての方へ（使い方の案内）---- */
+  .guide {
+    background: #fff8e1; border: 2px solid #ffd23f; border-radius: 14px; padding: 14px 20px; margin-bottom: 18px;
+    font-size: 14px; line-height: 1.8; position: relative;
+  }
+  .guide ol { margin: 4px 0 6px; padding-left: 22px; }
+  .guide .close { position: absolute; top: 10px; right: 12px; font-size: 12px; padding: 3px 10px; }
   .topbar .feedback {
     margin-left: auto; color: #2b2b2b; background: white; text-decoration: none;
     padding: 5px 14px; border-radius: 8px; font-weight: bold;
@@ -246,7 +260,11 @@
   <h1>🎵 はじめての作曲</h1>
   <label>キー：<select id="keySelect"></select></label>
   <label>テンポ：<input type="number" id="tempo" min="40" max="220"> BPM</label>
-  <button class="play" id="playBtn">▶ 再生</button>
+  <button class="play" id="playBtn" title="Spaceキーでも再生・停止できます">▶ 再生</button>
+  <span>
+    <button class="tool" id="undoBtn" title="元に戻す（Ctrl+Z）" disabled>↶</button>
+    <button class="tool" id="redoBtn" title="やり直す（Ctrl+Y）" disabled>↷</button>
+  </span>
   <label><input type="checkbox" id="loopChk" checked> ループ</label>
   <span>鳴らす：
     <label><input type="checkbox" id="partChord" checked>コード</label>
@@ -254,11 +272,29 @@
     <label><input type="checkbox" id="partDrum" checked>ドラム</label>
   </span>
   <!-- 【ご意見ボタン】押すとページ下の「みんなのコメント」欄へ移動する -->
-  <a class="feedback" id="feedbackLink" href="#comments">💬 ご意見・ご要望はこちら</a>
+  <button class="tool" id="guideBtn" style="margin-left:auto">？ 使い方</button>
+  <a class="feedback" id="feedbackLink" href="#comments" style="margin-left:0">💬 ご意見・ご要望</a>
 </div>
 
 <div class="layout">
 <main>
+
+  <!-- はじめての方へ（「閉じる」を押すと、次から表示しない）-->
+  <div class="guide" id="guide" hidden>
+    <b>👋 はじめての方へ</b>　上から順番に進めると、1曲できあがります。
+    <ol>
+      <li>作りたい曲の<b>雰囲気</b>を選ぶ（キーとテンポが決まります）</li>
+      <li><b>コード</b>を押して進行を作る（光っているコードがおすすめ）</li>
+      <li>メロディの<b>リズム</b>を選ぶ</li>
+      <li><b>メロディ候補</b>を作って、気に入ったものを手直しする</li>
+      <li>通して聴いて、<b>MIDI</b>でDAWへ</li>
+    </ol>
+    <span class="small">便利な操作：<span class="kbd">Space</span> 再生／停止　
+      <span class="kbd">Ctrl</span>+<span class="kbd">Z</span> 元に戻す　
+      <span class="kbd">Ctrl</span>+<span class="kbd">Y</span> やり直す　
+      ピアノロールは押したまま右へドラッグで音をのばせます</span>
+    <button class="btn close" id="guideClose">閉じる</button>
+  </div>
 
   <!-- ① 雰囲気 -->
   <section>
@@ -1311,8 +1347,19 @@ $("clearMelody").addEventListener("click", () => { S.melody = []; renderRoll(); 
 
 // --- PCキーボードで音を試す ---
 const KEYMAP = ["a", "s", "d", "f", "g", "h", "j", "k", "l"];
+// 文字を入力する場所（テンポ・コメント欄など）にいるときは、キー操作を横取りしない
+function isTyping(el) {
+  return el.tagName === "TEXTAREA" || el.tagName === "SELECT" ||
+         (el.tagName === "INPUT" && !["checkbox", "radio", "button"].includes(el.type));
+}
 document.addEventListener("keydown", e => {
-  if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName) || e.repeat || e.ctrlKey || e.metaKey) return;
+  if (isTyping(e.target) || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  // Space：再生・停止（ボタンやチェックボックスが反応しないように止めてから）
+  if (e.code === "Space") {
+    e.preventDefault();
+    play ? stopPlayback() : startPlayback();
+    return;
+  }
   const k = e.key.toLowerCase();
   if (k === "z") { S.kbOctave = 0; toast("キーボード：低い音域"); return; }
   if (k === "x") { S.kbOctave = 7; toast("キーボード：高い音域"); return; }
@@ -1495,12 +1542,86 @@ $("exportBtn").addEventListener("click", exportMidi);
 
 
 // =========================================================
+// ⑬ 元に戻す・やり直す
+// =========================================================
+// 操作のたびに「曲の状態」を文字（JSON）にして、前と変わっていたら履歴に積みます。
+//  undoStack：元に戻す用の履歴（古い順）／redoStack：やり直す用の履歴
+// 1つ1つのボタンに書かなくても、画面のどこかを操作したあとに checkpoint() を呼べば全部カバーできます。
+const undoStack = [], redoStack = [];
+let current = null;    // いまの状態（JSONの文字）
+
+function snapshot() {
+  const { key, mode, tempo, barCount, progression, melody, rhythmId, drumId, chordStyle, moodId, seventh } = S;
+  return JSON.stringify({ key, mode, tempo, barCount, progression, melody, rhythmId, drumId, chordStyle, moodId, seventh });
+}
+function checkpoint() {
+  if (drag) return;                        // ドラッグ中は、離したときにまとめて1回だけ
+  const now = snapshot();
+  if (now === current) return;             // 変わっていなければ何もしない
+  if (current !== null) {
+    undoStack.push(current);
+    if (undoStack.length > 100) undoStack.shift();   // 古すぎる履歴は捨てる
+  }
+  redoStack.length = 0;                    // 新しく操作したら「やり直す」はできなくなる
+  current = now;
+  updateUndoButtons();
+}
+// 操作のあと（今の処理が終わった直後）に checkpoint を呼ぶ
+["click", "change", "mouseup", "keydown"].forEach(type =>
+  document.addEventListener(type, () => setTimeout(checkpoint, 0)));
+
+function restore(json) {
+  if (play) stopPlayback();
+  Object.assign(S, JSON.parse(json));     // 保存してあった値を S に書き戻す
+  current = json;
+  $("seventhChk").checked = S.seventh;
+  renderMoods(); renderPresets(); syncTopbar(); render();
+  updateUndoButtons();
+}
+function undo() {
+  if (!undoStack.length) return;
+  redoStack.push(current);
+  restore(undoStack.pop());
+  toast("↶ 元に戻しました");
+}
+function redo() {
+  if (!redoStack.length) return;
+  undoStack.push(current);
+  restore(redoStack.pop());
+  toast("↷ やり直しました");
+}
+function updateUndoButtons() {
+  $("undoBtn").disabled = undoStack.length === 0;
+  $("redoBtn").disabled = redoStack.length === 0;
+}
+$("undoBtn").addEventListener("click", undo);
+$("redoBtn").addEventListener("click", redo);
+// Ctrl+Z（Macは⌘+Z）で元に戻す、Ctrl+Y か Ctrl+Shift+Z でやり直す
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || isTyping(e.target)) return;
+  const k = e.key.toLowerCase();
+  if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); redo(); }
+});
+
+// --- はじめての方へ（使い方の案内）---
+$("guideClose").addEventListener("click", () => {
+  $("guide").hidden = true;
+  localStorage.setItem("guideClosed", "1");   // 次に開いたときは出さない
+});
+$("guideBtn").addEventListener("click", () => {
+  $("guide").hidden = !$("guide").hidden;
+  if (!$("guide").hidden) $("guide").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+
+// =========================================================
 // 最初に画面を作る
 // =========================================================
 // キーの選択肢：「メジャー（長調）」「マイナー（短調）」の2つのグループに12個ずつ
 ["major", "minor"].forEach(mode => {
   const group = document.createElement("optgroup");
-  group.label = mode === "major" ? "メジャー（長調）明るい" : "マイナー（短調）切ない・暗い";
+  group.label = mode === "major" ? "メジャー（長調）" : "マイナー（短調）";
   for (let i = 0; i < 12; i++) {
     const o = document.createElement("option");
     o.value = i + ":" + mode;
@@ -1514,6 +1635,8 @@ renderPresets();
 syncTopbar();
 render();
 renderGlossary();
+checkpoint();          // 最初の状態を「元に戻す」の出発点として覚えておく
+if (localStorage.getItem("guideClosed") !== "1") $("guide").hidden = false;
 
 
 // ============================================================
