@@ -325,6 +325,22 @@
     box-shadow: 0 1px 3px rgba(0,0,0,0.06); max-height: calc(100vh - 90px); overflow-y: auto;
   }
   aside h2 { font-size: 17px; margin: 0 0 4px; }
+  .missions { border: 1px solid #eee; border-radius: 10px; padding: 6px 10px; margin: 8px 0 12px; font-size: 13px; }
+  .missions summary { cursor: pointer; font-weight: bold; font-size: 14px; }
+  .missions ul { list-style: none; padding: 0; margin: 6px 0 0; }
+  .missions li { padding: 3px 0; color: #555; }
+  .missions li::before { content: "○ "; color: #bbb; }
+  .missions li.done { color: #2e7d32; }
+  .missions li.done::before { content: "🏆 "; }
+  .mbar { height: 6px; background: #eee; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .mbar div { height: 100%; background: linear-gradient(90deg, #ffd23f, #ff8a3d); }
+  .quiz { max-width: 520px; }
+  .quiz .q { font-size: 15px; line-height: 1.7; background: #f6f6f6; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+  .quiz .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .quiz .choices .btn.right { background: #d9f2dc; border-color: #2e7d32; }
+  .quiz .choices .btn.wrong { background: #fde2e2; border-color: #c62828; }
+  .wordmood { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; font-size: 14px; }
+  .wordmood input { flex: 1; min-width: 220px; font: inherit; padding: 5px 8px; border: 1px solid #ccc; border-radius: 8px; }
   .term { border-bottom: 1px solid #eee; padding: 8px 0; cursor: pointer; }
   .term .tname { font-weight: bold; font-size: 14px; }
   .term .tname::before { content: "▸ "; color: #bbb; }
@@ -408,6 +424,11 @@
     <h2><span class="step">1</span>雰囲気を選ぶ</h2>
     <p class="lead">作りたい曲のイメージを選ぶと、キー・テンポ・リズム・おすすめのコード進行を提案します。</p>
     <div class="moods" id="moods"></div>
+    <div class="wordmood">
+      <label for="moodText">💬 言葉でもOK：</label>
+      <input type="text" id="moodText" maxlength="80" placeholder="例：夏の海で聴きたい、爽やかでアップテンポな曲">
+      <button class="btn" id="moodTextBtn">この言葉で決める</button>
+    </div>
     <div class="suggest" id="suggest"></div>
   </section>
 
@@ -435,6 +456,17 @@
       <div class="energy" id="energy"></div>
       <div style="height:14px"></div>
       <div class="arr-add small" id="arrAdd"></div>
+      <div class="controls" style="margin:10px 0 0">
+        <label>テンプレートで構成を作る：
+          <select id="tplSel">
+            <option value="">選ぶ…</option>
+            <option value="simple">シンプル（Aメロ→サビ を2回）</option>
+            <option value="jpop">J-POP定番（イントロ→A→B→サビ×2→ラスサビ転調）</option>
+            <option value="ballad">バラード（A→A'→B→サビ→大サビ）</option>
+          </select>
+        </label>
+        <span class="small">コード進行が入ったセクションを一度に作ります（↶で戻せます）</span>
+      </div>
     </div>
     <div class="sec-tips" id="secTips"></div>
   </section>
@@ -642,8 +674,13 @@
 <!-- 理論図鑑 -->
 <aside>
   <div class="book">
+    <details class="missions" id="missions">
+      <summary>🎯 ミッション <span id="missionCount"></span></summary>
+      <div class="mbar"><div id="missionBar"></div></div>
+      <ul id="missionList"></ul>
+    </details>
     <h2>📖 理論図鑑</h2>
-    <p class="small" id="bookCount"></p>
+    <p class="small"><span id="bookCount"></span>　<button class="btn" id="quizBtn" style="font-size:12px;padding:2px 8px">🧠 クイズ</button></p>
     <div id="terms"></div>
   </div>
 </aside>
@@ -673,6 +710,16 @@
       <tr><td><span class="kbd">?</span></td><td>この一覧を開く／閉じる</td></tr>
     </table>
     <p style="text-align:right;margin:12px 0 0"><button class="btn" id="shortcutsClose">閉じる</button></p>
+  </div>
+</div>
+<div class="overlay" id="quiz" hidden>
+  <div class="box quiz">
+    <b>🧠 用語クイズ</b> <span class="small" id="quizScore"></span>
+    <div class="small">この説明は、どの用語のこと？</div>
+    <div class="q" id="quizQ"></div>
+    <div class="choices" id="quizChoices"></div>
+    <p class="small" id="quizResult" style="min-height:1.5em"></p>
+    <p style="text-align:right;margin:4px 0 0"><button class="btn" id="quizNext" hidden>次の問題 →</button> <button class="btn" id="quizClose">閉じる</button></p>
   </div>
 </div>
 <!-- 印刷用のコード譜（「コード譜を印刷」を押したときに中身を作る）-->
@@ -1597,6 +1644,77 @@ $("terms").addEventListener("click", e => {
   const el = e.target.closest(".term");
   if (el) el.classList.toggle("open");
 });
+// =========================================================
+// ⑯ ミッション（実績）と用語クイズ
+// =========================================================
+// 曲の状態を見て「できたこと」を判定します。一度できたものは localStorage に記録して、ずっと🏆のまま
+const MISSIONS = [
+  { id: "mood",    name: "雰囲気を選ぶ",                        test: () => !!S.moodId },
+  { id: "fill4",   name: "コード進行を最後の小節まで埋める",    test: () => allSecs().some(x => x.progression.every(sl => sl.every(c => c))) },
+  { id: "melody",  name: "メロディを8音以上置く",               test: () => allSecs().some(x => x.melody.length >= 8) },
+  { id: "seventh", name: "セブンスコードを使う",                test: () => allSecs().some(x => x.progression.flat().some(c => c && (c.sev || (c.x && /7/.test(c.q))))) },
+  { id: "ext",     name: "キーの外のコードを使う",              test: () => allSecs().some(x => x.progression.flat().some(c => c && c.x)) },
+  { id: "two",     name: "1小節に2つのコードを置く",            test: () => allSecs().some(x => x.progression.some(sl => sl.length === 2 && sl.every(c => c))) },
+  { id: "sabi",    name: "サビを作る",                          test: () => allSecs().some(x => baseName(x.name) === "サビ" && x.progression.flat().some(c => c)) },
+  { id: "flow",    name: "曲の流れを4つ以上つなぐ",             test: () => S.arrangement.length >= 4 },
+  { id: "lyrics",  name: "歌詞を書く",                          test: () => allSecs().some(x => x.lyrics.trim().length >= 5) },
+  { id: "modul",   name: "転調を使う",                          test: () => S.arrangement.some(a => a.shift) },
+  { id: "meter",   name: "3/4 か 6/8 拍子に挑戦",               test: () => S.meter !== "4/4" },
+  { id: "export",  name: "MIDI か WAV を書き出す",              test: () => false },
+  { id: "share",   name: "共有用URLを作る",                     test: () => false },
+  { id: "quiz",    name: "用語クイズで5問正解",                 test: () => false },
+];
+let achieved = JSON.parse(localStorage.getItem("achievements") || "[]");
+function allSecs() { storeCur(); return S.sections; }
+function achieve(id) {
+  if (achieved.includes(id)) return;
+  achieved.push(id);
+  localStorage.setItem("achievements", JSON.stringify(achieved));
+  const m = MISSIONS.find(x => x.id === id);
+  setTimeout(() => toast(`🏆 ミッション達成：${m.name}`), 400);   // ほかのお知らせと重ならないように少しあとで
+  renderMissions();
+}
+function checkMissions() { MISSIONS.forEach(m => { if (!achieved.includes(m.id) && m.test()) achieve(m.id); }); }
+function renderMissions() {
+  const n = achieved.filter(id => MISSIONS.some(m => m.id === id)).length;
+  $("missionCount").textContent = `${n} / ${MISSIONS.length}`;
+  $("missionBar").style.width = (n / MISSIONS.length * 100) + "%";
+  $("missionList").innerHTML = MISSIONS.map(m => `<li class="${achieved.includes(m.id) ? "done" : ""}">${m.name}</li>`).join("");
+}
+
+// --- 用語クイズ：説明文から、その用語を4択で当てる ---
+let quizState = { right: 0, total: 0, answer: null };
+function quizQuestion() {
+  const pool = learned.length >= 4 ? learned : Object.keys(TERMS);       // 集めた用語から出題（少ないうちは全部から）
+  const answer = pool[Math.floor(Math.random() * pool.length)];
+  const others = Object.keys(TERMS).filter(t => t !== answer).sort(() => Math.random() - 0.5).slice(0, 3);
+  const choices = [answer, ...others].sort(() => Math.random() - 0.5);
+  // 説明の中の答えの言葉は「□□」でかくす（「度数（ローマ数字）」なら「度数」もかくす）
+  let q = TERMS[answer];
+  [answer, answer.split("（")[0]].forEach(w => { q = q.split(w).join("□□"); });
+  quizState.answer = answer;
+  $("quizQ").textContent = q;
+  $("quizChoices").innerHTML = choices.map(c => `<button class="btn" data-t="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("");
+  $("quizResult").textContent = "";
+  $("quizNext").hidden = true;
+  $("quizScore").textContent = quizState.total ? `（${quizState.total}問中 ${quizState.right}問正解）` : "";
+}
+$("quizBtn").addEventListener("click", () => { $("quiz").hidden = false; quizQuestion(); });
+$("quizClose").addEventListener("click", () => { $("quiz").hidden = true; });
+$("quizNext").addEventListener("click", quizQuestion);
+$("quizChoices").addEventListener("click", e => {
+  const el = e.target.closest("button"); if (!el || !$("quizNext").hidden) return;   // 答えたあとは押せない
+  const ok = el.dataset.t === quizState.answer;
+  quizState.total++; if (ok) quizState.right++;
+  document.querySelectorAll("#quizChoices .btn").forEach(b => { if (b.dataset.t === quizState.answer) b.classList.add("right"); });
+  if (!ok) el.classList.add("wrong");
+  $("quizResult").textContent = ok ? "⭕ 正解！" : `❌ 正解は「${quizState.answer}」でした`;
+  $("quizScore").textContent = `（${quizState.total}問中 ${quizState.right}問正解）`;
+  $("quizNext").hidden = false;
+  learn(quizState.answer);
+  if (quizState.right >= 5) achieve("quiz");
+});
+
 let toastTimer;
 function toast(msg) {
   const t = $("toast");
@@ -2017,19 +2135,51 @@ function syncTopbar() {
 // --- 雰囲気を選ぶ ---
 $("moods").addEventListener("click", e => {
   const el = e.target.closest(".mood"); if (!el) return;
-  const m = MOODS.find(x => x.id === el.dataset.id);
-  S.moodId = m.id; S.key = m.key; S.tempo = m.tempo;
+  chooseMood(MOODS.find(x => x.id === el.dataset.id));
+});
+// 雰囲気を決める。tempoAdj＝テンポを少し速く／遅くするとき
+function chooseMood(m, tempoAdj = 0, note = "") {
+  S.moodId = m.id; S.key = m.key; S.tempo = Math.min(220, Math.max(40, m.tempo + tempoAdj));
   setMeter(m.meter || "4/4");
   S.rhythmId = m.rhythm; S.drumId = m.drum; S.chordStyle = m.style; S.bassStyle = m.bass;
   setMode(m.mode || "major");
   const p = M().presets.find(x => x.id === m.preset);
-  $("suggest").innerHTML = `キー <b>${keyLabel()}（${noteName(S.key)} ${M().name}）</b>・テンポ <b>${m.tempo}</b> にしました（上のバーで変えられます）。
+  $("suggest").innerHTML = note + `キー <b>${keyLabel()}（${noteName(S.key)} ${M().name}）</b>・テンポ <b>${S.tempo}</b> にしました（上のバーで変えられます）。
     おすすめの進行は「<b>${p.name}</b>」です。
     <button class="btn" id="usePreset">この進行を入れる</button>`;
   $("usePreset").onclick = () => applyPreset(p);
   renderMoods(); renderPresets(); syncTopbar(); render();
   learn("キー"); learn("BPM"); learnMode();
+}
+
+// --- 言葉から雰囲気を決める（AIではなく、下の「言葉の表」で点数をつけて選びます）---
+const MOOD_WORDS = {
+  bright: ["明る", "楽し", "元気", "夏", "晴れ", "笑", "ハッピー", "春", "応援", "前向き", "希望", "わくわく", "ポップ", "パーティ"],
+  sad:    ["切な", "悲し", "涙", "泣", "別れ", "失恋", "雨", "冬", "寂し", "さみし", "思い出", "さよなら", "孤独", "後悔"],
+  rock:   ["ロック", "激し", "熱", "叫", "怒", "戦", "疾走", "パワフル", "かっこいい", "カッコいい", "バンド", "ギター", "反抗"],
+  ballad: ["バラード", "静か", "優し", "やさし", "愛", "ありがとう", "家族", "眠", "子守", "感動", "卒業", "ピアノ", "祈"],
+  fresh:  ["爽やか", "さわやか", "青春", "風", "海", "空", "朝", "旅", "自転車", "青", "初恋", "スポーツ", "走り出"],
+  cool:   ["クール", "都会", "夜景", "ダーク", "大人", "ミステリ", "おしゃれ", "オシャレ", "ジャズ", "渋", "夜", "シティ", "スパイ"],
+  waltz:  ["ワルツ", "踊", "3拍子", "三拍子", "舞踏", "メリーゴーランド", "回る", "お城", "童話", "オルゴール"],
+};
+const FAST_WORDS = ["速", "アップテンポ", "疾走", "ノリノリ", "激し", "走"], SLOW_WORDS = ["ゆっくり", "スロー", "しっとり", "のんびり", "静か", "眠"];
+function moodFromText(text) {
+  const score = {}, hits = [];
+  for (const [id, words] of Object.entries(MOOD_WORDS)) {
+    words.forEach(w => { if (text.includes(w)) { score[id] = (score[id] || 0) + 1; hits.push(w); } });
+  }
+  const best = Object.keys(score).sort((a, b) => score[b] - score[a])[0];
+  const adj = (FAST_WORDS.some(w => text.includes(w)) ? 15 : 0) - (SLOW_WORDS.some(w => text.includes(w)) ? 12 : 0);
+  return { mood: best ? MOODS.find(m => m.id === best) : null, hits, adj };
+}
+$("moodTextBtn").addEventListener("click", () => {
+  const text = $("moodText").value.trim();
+  if (!text) { toast("どんな曲にしたいか、言葉で書いてみてください"); return; }
+  const r = moodFromText(text);
+  if (!r.mood) { toast("ぴったりの言葉が見つかりませんでした。「夏」「切ない」「夜」「優しい」などを入れてみてください"); return; }
+  chooseMood(r.mood, r.adj, `「${[...new Set(r.hits)].join("」「")}」から <b>${r.mood.emoji} ${r.mood.name}</b> を選びました。`);
 });
+$("moodText").addEventListener("keydown", e => { if (e.key === "Enter") $("moodTextBtn").click(); });
 
 // --- コードを押す：鳴らして、空いている小節に入れる ---
 $("palette").addEventListener("click", e => {
@@ -2298,6 +2448,37 @@ $("secTips").addEventListener("click", e => {
   renderSections();
   toast("最後のサビを半音上げました。「曲全体」にチェックを入れて聴いてみましょう");
 });
+// --- テンプレートで構成を作る（数字は M().chords の何番目か：0＝Ⅰ, 3＝Ⅳ, 4＝Ⅴ, 5＝Ⅵm …）---
+const TEMPLATES = {
+  simple: { secs: [["Aメロ", [0, 5, 3, 4]], ["サビ", [3, 4, 2, 5, 3, 4, 0, 0]]], flow: [[0], [1], [0], [1]] },
+  jpop: {
+    secs: [["イントロ", [3, 4, 2, 5]], ["Aメロ", [0, 4, 5, 2, 3, 0, 3, 4]], ["Bメロ", [5, 3, 1, 4]],
+           ["サビ", [3, 4, 2, 5, 3, 4, 0, 0]], ["アウトロ", [3, 4, 0, 0]]],
+    flow: [[0], [1], [2], [3], [1], [2], [3], [3, 1], [4]],
+  },
+  ballad: {
+    secs: [["Aメロ", [0, 4, 5, 2, 3, 0, 1, 4]], ["Aメロ'", [0, 4, 5, 2, 3, 0, 3, 4]], ["Bメロ", [3, 2, 5, 4]],
+           ["サビ", [3, 4, 2, 5, 1, 4, 0, 0]]],
+    flow: [[0], [1], [2], [3], [2], [3], [3, 2]],
+  },
+};
+$("tplSel").addEventListener("change", e => {
+  const t = TEMPLATES[e.target.value]; e.target.value = "";
+  if (!t) return;
+  stopPlayback();
+  const n = M().chords.length;
+  S.sections = t.secs.map(([name, degs]) => ({
+    name, barCount: degs.length > 4 ? 8 : 4,
+    progression: Array.from({ length: degs.length > 4 ? 8 : 4 }, (_, i) => [{ d: degs[i % degs.length] % n, sev: S.seventh }]),
+    melody: [], lyrics: "",
+  }));
+  S.arrangement = t.flow.map(([s, shift = 0]) => ({ s, shift }));
+  loadSection(0); sel = null; msel = null;
+  syncTopbar(); syncLyricsBox(); render();
+  learn("曲の構成（セクション）");
+  toast("テンプレートで構成を作りました。各セクションでメロディを作ってみましょう（↶で戻せます）");
+});
+
 // 歌詞：打つたびに下の段を更新。元に戻す用の記録は、打ち終わって少ししてから1回だけ
 let lyricsTimer = null;
 $("lyricsText").addEventListener("input", e => {
@@ -2734,7 +2915,7 @@ document.addEventListener("keydown", e => {
   if (/^[1-8]$/.test(e.key) && Number(e.key) <= M().chords.length) { placeChord(Number(e.key) - 1); return; }
   // ?：ショートカット一覧
   if (e.key === "?") { $("shortcuts").hidden = !$("shortcuts").hidden; return; }
-  if (e.key === "Escape") { $("shortcuts").hidden = true; if (sel || msel) { sel = null; msel = null; render(); } return; }
+  if (e.key === "Escape") { $("shortcuts").hidden = true; $("quiz").hidden = true; if (sel || msel) { sel = null; msel = null; render(); } return; }
   const k = e.key.toLowerCase();
   if (k === "z") { S.kbOctave = 0; toast("キーボード：低い音域"); return; }
   if (k === "x") { S.kbOctave = 7; toast("キーボード：高い音域"); return; }
@@ -2976,6 +3157,7 @@ function exportMidi() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   learn("MIDI");
   toast("MIDIファイルを書き出しました");
+  achieve("export");
 }
 $("exportBtn").addEventListener("click", exportMidi);
 
@@ -3010,6 +3192,7 @@ async function exportWav() {
   const buf = await off.startRendering();
   download(fileBase() + ".wav", new Blob([wavBytes(buf)], { type: "audio/wav" }));
   toast("WAVファイルを書き出しました");
+  achieve("export");
 }
 // 録音した波形を WAV ファイルの形（16bit・ステレオ）にする
 function wavBytes(buf) {
@@ -3061,6 +3244,7 @@ function checkpoint() {
   current = now;
   updateUndoButtons();
   saveLocal(now);                          // 変わったので、ブラウザにも自動保存
+  checkMissions();
 }
 // 操作のあと（今の処理が終わった直後）に checkpoint を呼ぶ
 ["click", "change", "mouseup", "keydown"].forEach(type =>
@@ -3252,6 +3436,7 @@ $("shareBtn").addEventListener("click", async () => {
   $("shareUrl").hidden = false;
   $("shareUrl").value = url;
   $("shareUrl").select();
+  achieve("share");
   try { await navigator.clipboard.writeText(url); toast("共有用URLをコピーしました。コメント欄やSNSに貼ってください"); }
   catch (e) { toast("下のURLを選んでコピーしてください"); }
 });
@@ -3382,6 +3567,7 @@ function applyChordText() {
   $("keySelect").appendChild(group);
 });
 buildKeyboard();
+renderMissions();
 renderMoods();
 renderPresets();
 syncTopbar();
