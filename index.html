@@ -199,6 +199,23 @@
     border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity 0.3s; pointer-events: none;
   }
   .toast.show { opacity: 1; }
+
+  /* ---- みんなのコメント欄 ---- */
+  #comments { scroll-margin-top: 70px; } /* 上の操作バーに隠れないように */
+  .comment-form { display: grid; gap: 8px; margin-bottom: 18px; }
+  .comment-form input[type=text], .comment-form textarea {
+    font-family: inherit; font-size: 14px; padding: 8px 10px;
+    border: 1px solid #ddd; border-radius: 8px; width: 100%;
+  }
+  .comment-form textarea { min-height: 90px; resize: vertical; }
+  .comment-form .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .comment-form .hp { position: absolute; left: -9999px; } /* 機械よけ（人には見えない欄） */
+  .comment-status { font-size: 13px; color: #777; }
+  .comment-list { display: grid; gap: 10px; max-height: 480px; overflow-y: auto; }
+  .comment { background: #faf8f3; border-radius: 10px; padding: 10px 14px; }
+  .comment .meta { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .comment .meta b { color: #2b2b2b; margin-right: 8px; }
+  .comment .body { font-size: 14px; white-space: pre-wrap; word-break: break-word; }
 </style>
 </head>
 
@@ -219,8 +236,8 @@
     <label><input type="checkbox" id="partMelody" checked>メロディ</label>
     <label><input type="checkbox" id="partDrum" checked>ドラム</label>
   </span>
-  <!-- 【ご意見ボタン】押すとGoogleフォーム（ご意見の受付）が新しいタブで開く -->
-  <a class="feedback" id="feedbackLink" href="https://docs.google.com/forms/d/e/1FAIpQLScDLUemiuMqSgUM5-Ulr7WMvOsAA3d1dgE3mDGDj-zxOmDkZw/viewform" target="_blank" rel="noopener">💬 ご意見・ご要望はこちら</a>
+  <!-- 【ご意見ボタン】押すとページ下の「みんなのコメント」欄へ移動する -->
+  <a class="feedback" id="feedbackLink" href="#comments">💬 ご意見・ご要望はこちら</a>
 </div>
 
 <div class="layout">
@@ -318,6 +335,23 @@
       <button class="btn primary" id="exportBtn">⬇ MIDIを書き出す</button>
       <span class="small">トラック1：コード（ピアノ）／トラック2：メロディ。テンポとキーも入ります。</span>
     </div>
+  </section>
+
+  <!-- ⑥ みんなのコメント欄 -->
+  <section id="comments">
+    <h2>💬 みんなのコメント</h2>
+    <p class="lead">使ってみた感想、使いにくかったところ、「こんな機能が欲しい」など、気軽に書いてください。いただいた声をもとにアプリを改善していきます。書き込んだ内容は、このページを見る全員に表示されます。</p>
+    <form class="comment-form" id="commentForm">
+      <input type="text" id="cName" maxlength="20" placeholder="名前（空欄なら「名無しさん」）">
+      <textarea id="cText" maxlength="800" placeholder="例：コードを選ぶときに音を聴けると嬉しいです" required></textarea>
+      <input type="text" id="cWebsite" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="row">
+        <button class="btn primary" type="submit" id="cSubmit">書き込む</button>
+        <span class="comment-status" id="cStatus"></span>
+      </div>
+      <span class="small">※ 個人情報（本名・メールアドレスなど）は書かないでください。</span>
+    </form>
+    <div class="comment-list" id="commentList"><p class="small">読み込み中…</p></div>
   </section>
 </main>
 
@@ -1209,6 +1243,90 @@ syncTopbar();
 render();
 renderGlossary();
 
+
+// ============================================================
+// ⑫ みんなのコメント欄
+//   書き込みは Google Apps Script（あなたのGoogleアカウントで動く小さなプログラム）に送り、
+//   Googleスプレッドシートの「コメント」シートに保存されます。
+// ============================================================
+const COMMENTS_API = 'https://script.google.com/macros/s/AKfycbykPdMAzObvIO2TCnBCnU1myg8BHTEa1ar3WiRPpN1YP6BfdDAz8Gt0ddZXDYGKYDQQ/exec';
+
+// 日時を「2026/12/06 11:30」の形にする
+function formatTime(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+// コメント一覧を表示する（textContent を使うので、書き込まれた文字がそのまま表示され安全）
+function renderComments(list) {
+  const box = document.getElementById('commentList');
+  box.innerHTML = '';
+  if (!list.length) {
+    box.innerHTML = '<p class="small">まだコメントはありません。最初のひとことをどうぞ！</p>';
+    return;
+  }
+  for (const c of list) {
+    const div = document.createElement('div');
+    div.className = 'comment';
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const b = document.createElement('b');
+    b.textContent = c.name;
+    meta.append(b, formatTime(c.time));
+    const body = document.createElement('div');
+    body.className = 'body';
+    body.textContent = c.text;
+    div.append(meta, body);
+    box.append(div);
+  }
+}
+
+// サーバーから一覧を読み込む
+async function loadComments() {
+  try {
+    const res = await fetch(COMMENTS_API);
+    const data = await res.json();
+    renderComments(data.comments || []);
+  } catch (e) {
+    document.getElementById('commentList').innerHTML = '<p class="small">コメントを読み込めませんでした。時間をおいて再読み込みしてください。</p>';
+  }
+}
+
+// 「書き込む」ボタンを押したとき
+document.getElementById('commentForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const status = document.getElementById('cStatus');
+  const btn = document.getElementById('cSubmit');
+  const text = document.getElementById('cText').value.trim();
+  if (!text) { status.textContent = 'コメントを入力してください'; return; }
+  btn.disabled = true;
+  status.textContent = '送信中…';
+  try {
+    // text/plain で送ると、ブラウザの事前確認（CORS）なしで Apps Script に届く
+    const res = await fetch(COMMENTS_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        name: document.getElementById('cName').value,
+        text: text,
+        website: document.getElementById('cWebsite').value,
+      }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || '送信できませんでした');
+    document.getElementById('cText').value = '';
+    status.textContent = data.pending ? 'ありがとうございます！確認後に表示されます。' : 'ありがとうございます！書き込みました。';
+    loadComments();
+  } catch (e) {
+    status.textContent = 'エラー：' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+loadComments();
 </script>
 </body>
 </html>
