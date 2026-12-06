@@ -112,6 +112,54 @@
     padding: 5px 14px; border-radius: 8px; font-weight: bold;
   }
 
+  /* ---- ステップ式の画面 ---- */
+  .topbar .spacer { flex: 1; }
+  .topbar .play { font-size: 17px; padding: 9px 30px; border-radius: 24px; }
+  .topbar .mini { font-size: 13px; color: #d5dae0; }
+  .songset { position: relative; }
+  .songset summary { list-style: none; cursor: pointer; background: #48525f; border-radius: 18px; padding: 6px 14px; font-size: 13px; }
+  .songset summary::-webkit-details-marker { display: none; }
+  .songset summary::after { content: " ▾"; color: #aab2bc; }
+  .songset-panel { position: absolute; top: 40px; left: 0; z-index: 30; background: white; color: #2b2b2b; border-radius: 12px;
+                   box-shadow: 0 8px 28px rgba(0,0,0,.25); padding: 14px 16px; display: grid; gap: 10px; min-width: 280px; }
+  .songset-panel label { display: flex; align-items: center; gap: 8px; }
+  .songset-panel select, .songset-panel input { border: 1px solid #ccc !important; }
+  .songset-panel .tap { color: #2b2b2b; border-color: #bbb; }
+  .scope { display: inline-flex; background: #48525f; border-radius: 18px; padding: 3px; }
+  .scope label { padding: 4px 12px; border-radius: 15px; font-size: 13px; color: #d5dae0; }
+  .scope input { display: none; }
+  .scope label.on { background: white; color: #2b2b2b; font-weight: bold; }
+  .stepnav { position: sticky; top: var(--tb, 51px); z-index: 9; background: #fbfaf7; border-bottom: 1px solid #e6e1d6;
+             display: flex; justify-content: center; gap: 8px; padding: 10px 16px; flex-wrap: wrap; }
+  .stepnav button { font: inherit; font-size: 15px; font-weight: bold; border: 2px solid #e2ddd1; background: white; border-radius: 22px;
+                    padding: 7px 20px; cursor: pointer; color: #2b2b2b; display: inline-flex; align-items: center; gap: 8px; }
+  .stepnav button .num { display: inline-block; width: 22px; height: 22px; line-height: 22px; border-radius: 50%; background: #2f3640; color: white; font-size: 12px; text-align: center; }
+  .stepnav button.done .num { background: #2e7d32; }
+  .stepnav button.done .num::before { content: "✓"; }
+  .stepnav button.done .num span { display: none; }
+  .stepnav button.on { border-color: #ff8a3d; background: #fff1e6; }
+  .stepnav .arrow { color: #c9c2b4; align-self: center; }
+  section[hidden] { display: none; }
+  section h2.big { font-size: 22px; margin-bottom: 6px; }
+  .more { margin-top: 14px; border-top: 1px solid #eee; padding-top: 10px; }
+  .more > summary { cursor: pointer; font-size: 14px; font-weight: bold; color: #555; list-style: none; }
+  .more > summary::before { content: "＋ "; color: #ff8a3d; }
+  .more[open] > summary::before { content: "－ "; }
+  .more > summary small { font-weight: normal; color: #999; margin-left: 6px; }
+  .secbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 12px; font-size: 13px; color: #777; }
+  .secbar button { font: inherit; font-size: 13px; border: 2px solid #e2ddd1; background: #fff; border-radius: 10px; padding: 4px 12px; cursor: pointer; }
+  .secbar button.on { border-color: #ff8a3d; background: #fff1e6; font-weight: bold; color: #2b2b2b; }
+  .secbar .edit { border-style: dashed; color: #777; }
+  .meltools[hidden] { display: none; }
+  .meltools { background: #fff7ec; border-radius: 10px; padding: 8px 12px; }
+  .stepfoot { position: sticky; bottom: 0; z-index: 8; background: rgba(246, 244, 239, .96); border-top: 1px solid #e6e1d6;
+              display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 4px; margin: 0 0 18px; }
+  .stepfoot .btn { font-size: 15px; padding: 9px 20px; }
+  .stepfoot .next { background: #ff8a3d; border-color: #ff8a3d; color: white; font-weight: bold; }
+  .stepfoot .next.pulse { animation: pulse 1.2s ease-in-out 3; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(255, 138, 61, .25); } }
+  .stepfoot .hint { font-size: 13px; color: #777; text-align: center; flex: 1; }
+
   /* ---- 左：作業エリア／右：理論図鑑 の2列 ---- */
   .layout {
     display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 24px;
@@ -277,7 +325,7 @@
   .meltools .btn:disabled { opacity: .45; cursor: default; }
 
   /* ---- 再生中の鍵盤・ギター表示 ---- */
-  .live { position: fixed; left: 16px; bottom: 16px; z-index: 40; background: #fff; border: 1px solid #ddd; border-radius: 12px;
+  .live { position: fixed; left: 16px; bottom: 76px; z-index: 40; background: #fff; border: 1px solid #ddd; border-radius: 12px;
           box-shadow: 0 6px 24px rgba(0,0,0,.15); padding: 8px 10px; display: flex; gap: 12px; align-items: flex-end; }
   .live[hidden] { display: none; }
   .live .kb { position: relative; height: 70px; }
@@ -350,7 +398,7 @@
   .term.new { animation: flash 1.6s; }
   @keyframes flash { 0% { background: #ffe08a; } 100% { background: transparent; } }
   .toast {
-    position: fixed; right: 24px; bottom: 24px; background: #2f3640; color: white; padding: 10px 16px;
+    position: fixed; right: 24px; bottom: 84px; z-index: 45; background: #2f3640; color: white; padding: 10px 16px;
     border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity 0.3s; pointer-events: none;
   }
   .toast.show { opacity: 1; }
@@ -382,47 +430,63 @@
 ========================================================== -->
 <div class="topbar">
   <h1>🎵 はじめての作曲</h1>
-  <label>キー：<select id="keySelect"></select></label>
-  <label>テンポ：<input type="number" id="tempo" min="40" max="220"> BPM</label>
-  <button class="tool tap" id="tapBtn" title="曲に合わせて4回以上たたくと、その速さをテンポにします">タップ</button>
-  <label>拍子：<select id="meterSel"><option value="4/4">4/4</option><option value="3/4">3/4</option><option value="6/8">6/8</option></select></label>
+  <!-- キー・テンポ・拍子（押すと開く） -->
+  <details class="songset" id="songset">
+    <summary id="songsetLabel" title="キー・テンポ・拍子を変える">C メジャー・100 BPM・4/4</summary>
+    <div class="songset-panel">
+      <label>キー <select id="keySelect"></select></label>
+      <label>テンポ <input type="number" id="tempo" min="40" max="220"> BPM
+        <button class="tool tap" id="tapBtn" title="曲に合わせて4回以上たたくと、その速さをテンポにします">タップ</button></label>
+      <label>拍子 <select id="meterSel"><option value="4/4">4/4</option><option value="3/4">3/4</option><option value="6/8">6/8</option></select></label>
+    </div>
+  </details>
+  <span class="spacer"></span>
   <button class="play" id="playBtn" title="Spaceキーでも再生・停止できます">▶ 再生</button>
-  <span>
-    <button class="tool" id="undoBtn" title="元に戻す（Ctrl+Z）" disabled>↶</button>
-    <button class="tool" id="redoBtn" title="やり直す（Ctrl+Y）" disabled>↷</button>
+  <!-- 再生する範囲：このセクションだけ／曲全体 -->
+  <span class="scope" title="▶ 再生で鳴らす範囲">
+    <label id="scopeSec" class="on"><input type="radio" name="scope" checked>このセクション</label>
+    <label id="scopeSong"><input type="checkbox" id="songChk">曲全体</label>
   </span>
-  <label><input type="checkbox" id="loopChk" checked> ループ</label>
-  <label title="チェックすると、「曲の流れ」の順に全部のセクションを通して鳴らします"><input type="checkbox" id="songChk"> 曲全体</label>
+  <label class="mini"><input type="checkbox" id="loopChk" checked> ループ</label>
+  <span class="spacer"></span>
+  <span>
+    <button class="tool" id="undoBtn" title="元に戻す（Ctrl+Z）" aria-label="元に戻す" disabled>↶</button>
+    <button class="tool" id="redoBtn" title="やり直す（Ctrl+Y）" aria-label="やり直す" disabled>↷</button>
+  </span>
+  <button class="tool" id="guideBtn">？ 使い方</button>
   <!-- 【ご意見ボタン】押すとページ下の「みんなのコメント」欄へ移動する -->
-  <button class="tool" id="guideBtn" style="margin-left:auto">？ 使い方</button>
-  <a class="feedback" id="feedbackLink" href="#comments" style="margin-left:0">💬 ご意見・ご要望</a>
+  <a class="feedback" id="feedbackLink" href="#comments" style="margin-left:0">💬 ご意見</a>
 </div>
+
+<!-- ステップの切り替え（1画面に1ステップだけ表示する） -->
+<nav class="stepnav" id="stepNav" aria-label="作曲のステップ">
+  <button data-go="1"><span class="num"><span>1</span></span>雰囲気</button><span class="arrow">›</span>
+  <button data-go="2"><span class="num"><span>2</span></span>コード</button><span class="arrow">›</span>
+  <button data-go="3"><span class="num"><span>3</span></span>メロディ</button><span class="arrow">›</span>
+  <button data-go="4"><span class="num"><span>4</span></span>仕上げ</button>
+</nav>
 
 <div class="layout">
 <main>
 
   <!-- はじめての方へ（「閉じる」を押すと、次から表示しない）-->
   <div class="guide" id="guide" hidden>
-    <b>👋 はじめての方へ</b>　上から順番に進めると、1曲できあがります。
+    <b>👋 はじめての方へ</b>　4つのステップで1曲できあがります。上のボタンでいつでも行き来できます。
     <ol>
-      <li>作りたい曲の<b>雰囲気</b>を選ぶ（キーとテンポが決まります）</li>
-      <li>曲の<b>構成</b>（Aメロ・Bメロ・サビ）を決める（最初は Aメロ だけでOK）</li>
-      <li><b>コード</b>を押して進行を作る（光っているコードがおすすめ）</li>
-      <li>メロディの<b>リズム</b>を選ぶ</li>
-      <li><b>メロディ候補</b>を作って、気に入ったものを手直しする</li>
-      <li>通して聴いて、<b>MIDI</b>でDAWへ</li>
+      <li><b>雰囲気</b>：作りたい曲のイメージを選ぶ（キーとテンポが決まります）</li>
+      <li><b>コード</b>：光っているコードを押して並べる</li>
+      <li><b>メロディ</b>：候補を作って、気に入ったものを手直しする</li>
+      <li><b>仕上げ</b>：Aメロ・サビなどの構成、音づくり、MIDI・WAVの書き出し</li>
     </ol>
     <span class="small">便利な操作：<span class="kbd">Space</span> 再生／停止　
-      <span class="kbd">Ctrl</span>+<span class="kbd">Z</span> 元に戻す　
-      <span class="kbd">Ctrl</span>+<span class="kbd">Y</span> やり直す　
-      ピアノロールは押したまま右へドラッグで音をのばせます</span>
+      <span class="kbd">Ctrl</span>+<span class="kbd">Z</span> 元に戻す　<span class="kbd">?</span> ショートカット一覧</span>
     <button class="btn close" id="guideClose">閉じる</button>
   </div>
 
-  <!-- ① 雰囲気 -->
-  <section>
-    <h2><span class="step">1</span>雰囲気を選ぶ</h2>
-    <p class="lead">作りたい曲のイメージを選ぶと、キー・テンポ・リズム・おすすめのコード進行を提案します。</p>
+  <!-- ステップ1：雰囲気 -->
+  <section data-step="1">
+    <h2 class="big">どんな曲にしたい？</h2>
+    <p class="lead">選ぶだけで、キー・テンポ・伴奏・おすすめのコード進行が決まります。</p>
     <div class="moods" id="moods"></div>
     <div class="wordmood">
       <label for="moodText">💬 言葉でもOK：</label>
@@ -432,10 +496,114 @@
     <div class="suggest" id="suggest"></div>
   </section>
 
-  <!-- ② 曲の構成（セクション） -->
-  <section>
-    <h2><span class="step">2</span>曲の構成を決める（Aメロ・Bメロ・サビ）</h2>
-    <p class="lead">曲はいくつかの「部分（セクション）」でできています。タブを切り替えると、下のコード進行・メロディ・歌詞がそのセクションのものに変わります。</p>
+  <!-- ステップ2：コード -->
+  <section data-step="2">
+    <h2 class="big">コードを並べよう</h2>
+    <p class="lead">押すと鳴って、空いている小節に入ります。光っているのが「次におすすめ」のコードです。</p>
+    <div class="secbar"></div>
+    <div class="palette" id="palette"></div>
+    <p class="small" id="popNote" style="margin:6px 0 0"></p>
+    <div class="presets" id="presets"></div>
+    <div class="explain" id="explain">💡 コードを選ぶと、ここに「なぜ合うのか」が出ます。</div>
+    <div class="progression" id="progression"></div>
+    <div class="slotpanel" id="slotPanel" hidden></div>
+    <div class="controls" style="margin:10px 0 0">
+      <label>長さ：
+        <select id="barCount">
+          <option value="4">4小節</option>
+          <option value="8">8小節</option>
+        </select>
+      </label>
+      <button class="btn" id="clearChords">コードをクリア</button>
+      <span class="small">小節を押すと「置き換え候補」が出ます</span>
+    </div>
+    <details class="more">
+      <summary>くわしく<small>セブンス・キーの外のコード・コード名で入力・緊張度グラフ</small></summary>
+      <div class="controls">
+        <label><input type="checkbox" id="seventhChk"> セブンス（C7・CM7・Am7 など4つの音のコード）で置く</label>
+      </div>
+      <div class="controls" style="margin:8px 0 0">
+        <label><input type="checkbox" id="extChk"> キーの外のコードも使う（借用和音・セカンダリードミナント・sus4 など）</label>
+      </div>
+      <div class="ext-palette" id="extPalette" hidden></div>
+      <div class="chordtext">
+        <label>コード名で入力：<input type="text" id="chordText" placeholder="例：C G Am F　または　C | G | Am | F G"></label>
+        <button class="btn" id="chordTextBtn">入れる</button>
+        <span class="small">数字キー <span class="kbd">1</span>〜<span class="kbd">7</span> でもコードを置けます／小節右上の「½」で1小節に2つ</span>
+      </div>
+      <div class="tension" title="コードの「緊張度」。Ⅰ（トニック）が低く、Ⅴ7（ドミナント）や dim7 が高くなります">
+        <div class="ax"><span>緊張</span><span>落ち着き</span></div>
+        <svg id="tensionSvg" preserveAspectRatio="none"></svg>
+      </div>
+      <p class="small" id="tensionNote" style="margin:4px 0 0"></p>
+    </details>
+  </section>
+
+  <!-- ステップ3：メロディ -->
+  <section data-step="3">
+    <h2 class="big">メロディをのせよう</h2>
+    <p class="lead">まず候補を作って、気に入ったものを選んでから、マスをクリックして手直しします。</p>
+    <div class="secbar"></div>
+    <div class="controls" style="margin-top:0">
+      <button class="btn primary" id="genBtn">🎲 メロディ候補を3つ作る</button>
+      <button class="btn" id="humBtn" title="マイクに向かって鼻歌を歌うと、音符にします">🎤 鼻歌で入力</button>
+    </div>
+    <div class="cands" id="cands"></div>
+    <div class="controls">
+      <label>置く音の長さ：
+        <select id="noteLen">
+          <option value="1">8分音符（半拍）</option>
+          <option value="2" selected>4分音符（1拍）</option>
+          <option value="4">2分音符（2拍）</option>
+          <option value="8">全音符（4拍）</option>
+        </select>
+      </label>
+      <button class="btn" id="clearMelody">メロディを消す</button>
+      <span class="small">
+        <span class="legend" style="background:#e6f4ff"></span>安心する音（コードトーン）
+        <span class="legend" style="background:#cfe8ff"></span>ルート音
+        <span class="legend" style="background:#fde8e8"></span>ぶつかりやすい音
+      </span>
+    </div>
+    <div class="small">マスをクリックで音を置く／押したまま右へドラッグで長さをのばす／置いた音をクリックで消す／上のコード名を押すと小節を選べます</div>
+    <div class="meltools" id="meltools" hidden>
+      <span>選んだ小節：<b id="mselLabel">なし</b></span>
+      <button class="btn" id="regenBtn" disabled>🎲 作り直す</button>
+      <label>くり返し方：
+        <select id="motifMode">
+          <option value="copy">そのまま</option>
+          <option value="seq">コードに合わせて高さをずらす</option>
+          <option value="rhythm">リズムだけ同じ</option>
+        </select>
+      </label>
+      <button class="btn" id="motifBtn" disabled>🔁 モチーフにして後ろへくり返す</button>
+      <span class="small"><span class="kbd">Ctrl</span>+<span class="kbd">C</span>/<span class="kbd">V</span> コピー・貼り付け　<span class="kbd">↑</span><span class="kbd">↓</span> 高さ（Shiftで1オクターブ）　<span class="kbd">←</span><span class="kbd">→</span> ずらす　<span class="kbd">Delete</span> 消す　<span class="kbd">Esc</span> 選ぶのをやめる</span>
+    </div>
+    <div class="roll-outer">
+      <div class="roll-labels" id="rollLabels"></div>
+      <div class="roll-scroll"><div id="rollHead" class="roll-head"></div><div id="rollBody" class="roll-body"></div><div id="rollLyrics" class="roll-lyrics"></div></div>
+    </div>
+    <div class="lyrics-box">
+      <label for="lyricsText"><b>歌詞</b> <span class="small">（このセクションの歌詞。ひらがなで書くと、上の音符の下に1音ずつ並びます。「きゃ」などは1音として数えます）</span></label>
+      <textarea id="lyricsText" rows="2" placeholder="例：きみとあるいた かえりみち"></textarea>
+      <div class="small" id="lyricsInfo"></div>
+    </div>
+    <details class="more">
+      <summary>くわしく<small>メロディのリズムの型・音域と動き・PCキーボード</small></summary>
+      <p class="small" style="margin:8px 0 4px">候補を作るときのリズムの型</p>
+      <div class="rhythms" id="rhythms"></div>
+      <div class="controls">
+        <label>音域：<select id="genRange"><option value="auto">おまかせ</option><option value="low">低め</option><option value="mid">まんなか</option><option value="high">高め</option></select></label>
+        <label>動き：<select id="genMove"><option value="auto">おまかせ</option><option value="smooth">なめらか</option><option value="leap">大きく跳ぶ</option></select></label>
+      </div>
+      <div class="small">PCのキーボード <span class="kbd">A</span>〜<span class="kbd">L</span> で音を試せます（<span class="kbd">Z</span> 低い音域／<span class="kbd">X</span> 高い音域）</div>
+    </details>
+  </section>
+
+  <!-- ステップ4：仕上げ（構成・音づくり・書き出し） -->
+  <section data-step="4">
+    <h2 class="big">曲の構成</h2>
+    <p class="lead">Aメロ・Bメロ・サビなどを作って並べます。タブを押すと、コードとメロディのステップがそのセクションの中身になります。</p>
     <div class="sec-tabs" id="secTabs"></div>
     <div class="controls" style="margin-top:8px">
       <label>セクションを追加：
@@ -450,7 +618,7 @@
       <button class="btn" id="secDel">このセクションを消す</button>
     </div>
     <div class="arr-box">
-      <b>曲の流れ</b> <span class="small">（この順番で通して鳴らします。上のバーの「曲全体」にチェックを入れて ▶ 再生）</span>
+      <b>曲の流れ</b> <span class="small">（この順番で通して鳴らします。上の ▶ 再生 の横で「曲全体」を選んでください）</span>
       <div class="arr" id="arrList"></div>
       <div class="small">盛り上がりグラフ（メロディの高さと音の多さから計算）</div>
       <div class="energy" id="energy"></div>
@@ -471,51 +639,10 @@
     <div class="sec-tips" id="secTips"></div>
   </section>
 
-  <!-- ③ コード進行 -->
-  <section>
-    <h2><span class="step">3</span>コード進行を作る</h2>
-    <p class="lead">コードを押すと鳴って、下の小節に順番に入ります。光っているのが「次に自然なコード」です。</p>
+  <section data-step="4">
+    <h2 class="big">音づくり</h2>
+    <p class="lead">ドラムと伴奏の弾き方を選びます。変えたら ▶ 再生 で聴いてみましょう。</p>
     <div class="controls" style="margin-top:0">
-      <label><input type="checkbox" id="seventhChk"> セブンス（C7・CM7・Am7 など4つの音のコード）で置く</label>
-    </div>
-    <div class="palette" id="palette"></div>
-    <p class="small" id="popNote" style="margin:6px 0 0"></p>
-    <div class="controls" style="margin:8px 0 0">
-      <label><input type="checkbox" id="extChk"> キーの外のコードも使う（借用和音・セカンダリードミナント・sus4 など）</label>
-    </div>
-    <div class="ext-palette" id="extPalette" hidden></div>
-    <div class="chordtext">
-      <label>コード名で入力：<input type="text" id="chordText" placeholder="例：C G Am F　または　C | G | Am | F G"></label>
-      <button class="btn" id="chordTextBtn">入れる</button>
-      <span class="small">数字キー <span class="kbd">1</span>〜<span class="kbd">7</span> でもパレットのコードを置けます</span>
-    </div>
-    <div class="presets" id="presets"></div>
-    <div class="explain" id="explain">💡 コードを選ぶと、ここに「なぜ合うのか」が出ます。</div>
-    <div class="controls">
-      <label>長さ：
-        <select id="barCount">
-          <option value="4">4小節</option>
-          <option value="8">8小節</option>
-        </select>
-      </label>
-      <button class="btn" id="clearChords">コードをクリア</button>
-      <span class="small">小節を押すと「置き換え候補」と「消す」が出ます／右上の「½」で1小節に2つのコードを置けます</span>
-    </div>
-    <div class="progression" id="progression"></div>
-    <div class="slotpanel" id="slotPanel" hidden></div>
-    <div class="tension" title="コードの「緊張度」。Ⅰ（トニック）が低く、Ⅴ7（ドミナント）や dim7 が高くなります">
-      <div class="ax"><span>緊張</span><span>落ち着き</span></div>
-      <svg id="tensionSvg" preserveAspectRatio="none"></svg>
-    </div>
-    <p class="small" id="tensionNote" style="margin:4px 0 0"></p>
-  </section>
-
-  <!-- ③ リズム -->
-  <section>
-    <h2><span class="step">4</span>リズムを決める</h2>
-    <p class="lead">メロディのリズムの型を選びます。ドラムと伴奏の弾き方もここで選べます。</p>
-    <div class="rhythms" id="rhythms"></div>
-    <div class="controls">
       <label>ドラム：
         <select id="drumSelect">
           <option value="8beat">8ビート</option>
@@ -547,16 +674,9 @@
           <option value="octave">オクターブ</option>
         </select>
       </label>
-      <label title="コードが変わるとき、なるべく近い音へ動くように積み方（転回形）を選びます">
-        <input type="checkbox" id="smoothChk" checked> コードをなめらかにつなぐ</label>
     </div>
-    <div class="controls">
-      <span>鳴らすパート：</span>
-      <label><input type="checkbox" id="partChord" checked> コード</label>
-      <label><input type="checkbox" id="partMelody" checked> メロディ</label>
-      <label><input type="checkbox" id="partBass" checked> ベース</label>
-      <label><input type="checkbox" id="partDrum" checked> ドラム</label>
-    </div>
+    <details class="more">
+      <summary>くわしく<small>音色・響き・スイング・フィルイン・鳴らすパート・鍵盤表示</small></summary>
     <div class="controls">
       <label>伴奏の音色：<select id="chordInst"></select></label>
       <label>メロディの音色：<select id="melodyInst"></select></label>
@@ -565,69 +685,23 @@
       <label title="セクションの最後の小節で、ドラムが「タカタカ」と次へつなぎます"><input type="checkbox" id="fillChk" checked> 区切りでフィルイン</label>
       <label><input type="checkbox" id="liveChk" checked> 再生中に鍵盤とギターの押さえ方を表示</label>
     </div>
-  </section>
-
-  <!-- ④ メロディ -->
-  <section>
-    <h2><span class="step">5</span>メロディを置く</h2>
-    <p class="lead">まず候補を3つ作ってみて、気に入ったものを選んでから自分で手直ししましょう。</p>
-    <div class="controls" style="margin-top:0">
-      <button class="btn primary" id="genBtn">🎲 メロディ候補を3つ作る</button>
-      <label>音域：<select id="genRange"><option value="auto">おまかせ</option><option value="low">低め</option><option value="mid">まんなか</option><option value="high">高め</option></select></label>
-      <label>動き：<select id="genMove"><option value="auto">おまかせ</option><option value="smooth">なめらか</option><option value="leap">大きく跳ぶ</option></select></label>
-      <button class="btn" id="humBtn" title="マイクに向かって鼻歌を歌うと、音符にします">🎤 鼻歌で入力</button>
-    </div>
-    <div class="cands" id="cands"></div>
     <div class="controls">
-      <label>置く音の長さ：
-        <select id="noteLen">
-          <option value="1">8分音符（半拍）</option>
-          <option value="2" selected>4分音符（1拍）</option>
-          <option value="4">2分音符（2拍）</option>
-          <option value="8">全音符（4拍）</option>
-        </select>
-      </label>
-      <button class="btn" id="clearMelody">メロディを消す</button>
-      <span class="small">
-        <span class="legend" style="background:#e6f4ff"></span>安心する音（コードトーン）
-        <span class="legend" style="background:#cfe8ff"></span>ルート音
-        <span class="legend" style="background:#fde8e8"></span>ぶつかりやすい音
-      </span>
+      <span>鳴らすパート：</span>
+      <label><input type="checkbox" id="partChord" checked> コード</label>
+      <label><input type="checkbox" id="partMelody" checked> メロディ</label>
+      <label><input type="checkbox" id="partBass" checked> ベース</label>
+      <label><input type="checkbox" id="partDrum" checked> ドラム</label>
     </div>
-    <div class="small">
-      マスをクリックで音を置く／<b>押したまま右へドラッグで長さをのばす</b>／置いた音をドラッグで長さを変える／置いた音をクリックで消す。
-      PCのキーボード <span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span><span class="kbd">F</span><span class="kbd">G</span><span class="kbd">H</span><span class="kbd">J</span><span class="kbd">K</span><span class="kbd">L</span>
-      で音を試せます（<span class="kbd">Z</span> 低い音域／<span class="kbd">X</span> 高い音域）。
-    </div>
-    <div class="meltools">
-      <span>選んだ小節：<b id="mselLabel">なし</b></span>
-      <button class="btn" id="regenBtn" disabled>🎲 選んだ小節だけ作り直す</button>
-      <label>くり返し方：
-        <select id="motifMode">
-          <option value="copy">そのまま</option>
-          <option value="seq">コードに合わせて高さをずらす</option>
-          <option value="rhythm">リズムだけ同じ</option>
-        </select>
-      </label>
-      <button class="btn" id="motifBtn" disabled>🔁 選んだ小節をモチーフにして後ろへくり返す</button>
-    </div>
-    <div class="small">上のコード名を押すと小節を選べます（Shift+クリックで範囲）。選んだら
-      <span class="kbd">Ctrl</span>+<span class="kbd">C</span> コピー／<span class="kbd">Ctrl</span>+<span class="kbd">V</span> 選んだ小節へ貼り付け／<span class="kbd">↑</span><span class="kbd">↓</span> 音の高さ（Shift で1オクターブ）／<span class="kbd">←</span><span class="kbd">→</span> 位置をずらす／<span class="kbd">Delete</span> 消す</div>
-    <div class="roll-outer">
-      <div class="roll-labels" id="rollLabels"></div>
-      <div class="roll-scroll"><div id="rollHead" class="roll-head"></div><div id="rollBody" class="roll-body"></div><div id="rollLyrics" class="roll-lyrics"></div></div>
-    </div>
-    <div class="lyrics-box">
-      <label for="lyricsText"><b>歌詞</b> <span class="small">（このセクションの歌詞。ひらがなで書くと、上の音符の下に1音ずつ並びます。「きゃ」などは1音として数えます）</span></label>
-      <textarea id="lyricsText" rows="2" placeholder="例：きみとあるいた かえりみち"></textarea>
-      <div class="small" id="lyricsInfo"></div>
-    </div>
+      <div class="controls">
+        <label title="コードが変わるとき、なるべく近い音へ動くように積み方（転回形）を選びます">
+        <input type="checkbox" id="smoothChk" checked> コードをなめらかにつなぐ</label>
+      </div>
+    </details>
   </section>
 
-  <!-- ⑤ 書き出し -->
-  <section>
-    <h2><span class="step">6</span>通して聴いて、保存・書き出し</h2>
-    <p class="lead">上のバーの「▶ 再生」で通して聴けます。できたら MIDI ファイルにして DAW に読み込みましょう。</p>
+  <section data-step="4">
+    <h2 class="big">保存・書き出し</h2>
+    <p class="lead">できたら MIDI にして DAW へ。WAV なら、そのまま聴いたり送ったりできます。</p>
     <div class="export-row">
       <button class="btn primary" id="exportBtn">⬇ MIDIを書き出す</button>
       <select id="exportScope">
@@ -652,6 +726,13 @@
     <p class="small" style="margin:8px 0 0"><span class="save-status" id="saveStatus"></span>
       作業中の曲は、このブラウザに自動で保存されます。別のパソコンへ持っていくときや、いくつも曲を残したいときは「ファイルに保存」を使ってください。</p>
   </section>
+
+  <!-- 戻る・次へ -->
+  <div class="stepfoot">
+    <button class="btn" id="prevStep">← 戻る</button>
+    <span class="hint" id="stepHint"></span>
+    <button class="btn next" id="nextStep">次へ →</button>
+  </div>
 
   <!-- ⑥ みんなのコメント欄 -->
   <section id="comments">
@@ -1802,6 +1883,7 @@ function diagramSVG(shape) {
 // 状態 S が変わったら、ここの関数で画面を描き直します。
 function render() {
   renderSections();
+  updateStepNav();
   renderPalette();
   renderExtPalette();
   renderSlotPanel();
@@ -2063,6 +2145,11 @@ function renderSections() {
       <button data-mv="-1" title="前へ">←</button><button data-mv="1" title="後ろへ">→</button><button data-rm title="曲の流れから外す">×</button></span>`).join("")
     || '<span class="small">（まだ何もありません。下のボタンで足してください）</span>';
   renderEnergy();
+  // ステップ2・3の上に出す小さなセクション切り替え
+  const bar = "セクション：" + S.sections.map((x, i) =>
+    `<button data-i="${i}" class="${i === S.cur ? "on" : ""}">${escapeHtml(x.name)}</button>`).join("") +
+    '<button class="edit" data-edit="1">＋ 構成を編集</button>';
+  document.querySelectorAll(".secbar").forEach(el => el.innerHTML = bar);
   $("arrAdd").innerHTML = "曲の流れに足す：" + S.sections.map((x, i) => `<button class="btn" data-add="${i}">＋${escapeHtml(x.name)}</button>`).join("");
   renderSecTips();
 }
@@ -2125,6 +2212,7 @@ function syncTopbar() {
   $("tempo").value = S.tempo;
   $("barCount").value = S.barCount;
   $("meterSel").value = S.meter;
+  $("songsetLabel").textContent = `${keyLabel()} ${M().name}・${S.tempo} BPM・${S.meter}`;
 }
 
 
@@ -2144,10 +2232,11 @@ function chooseMood(m, tempoAdj = 0, note = "") {
   S.rhythmId = m.rhythm; S.drumId = m.drum; S.chordStyle = m.style; S.bassStyle = m.bass;
   setMode(m.mode || "major");
   const p = M().presets.find(x => x.id === m.preset);
-  $("suggest").innerHTML = note + `キー <b>${keyLabel()}（${noteName(S.key)} ${M().name}）</b>・テンポ <b>${S.tempo}</b> にしました（上のバーで変えられます）。
+  $("suggest").innerHTML = note + `キー <b>${keyLabel()}（${noteName(S.key)} ${M().name}）</b>・テンポ <b>${S.tempo}</b> にしました（左上で変えられます）。
     おすすめの進行は「<b>${p.name}</b>」です。
-    <button class="btn" id="usePreset">この進行を入れる</button>`;
-  $("usePreset").onclick = () => applyPreset(p);
+    <button class="btn primary" id="usePreset">この進行を入れて、コードへ進む →</button>`;
+  $("usePreset").onclick = () => { applyPreset(p); goStep(2); };
+  $("nextStep").classList.add("pulse");
   renderMoods(); renderPresets(); syncTopbar(); render();
   learn("キー"); learn("BPM"); learnMode();
 }
@@ -2372,6 +2461,62 @@ $("seventhChk").addEventListener("change", e => {
   renderPalette();
 });
 
+// --- ステップの切り替え ---
+// 1画面に1ステップだけ表示する。section の data-step が今のステップのものだけ見せる
+const STEP_NAMES = ["", "雰囲気", "コード", "メロディ", "仕上げ"];
+let step = Math.min(4, Math.max(1, Number(localStorage.getItem("step")) || 1));
+function stepDone(n) {
+  if (n === 1) return !!S.moodId || hasChords();
+  if (n === 2) return hasChords();
+  if (n === 3) return S.melody.length > 0;
+  return false;
+}
+function goStep(n) {
+  step = Math.min(4, Math.max(1, n));
+  localStorage.setItem("step", step);
+  document.querySelectorAll("main section[data-step]").forEach(sec => sec.hidden = Number(sec.dataset.step) !== step);
+  $("nextStep").classList.remove("pulse");
+  updateStepNav();
+  window.scrollTo({ top: 0 });
+  if (step === 3) renderRoll();
+}
+function updateStepNav() {
+  document.querySelectorAll("#stepNav button").forEach(b => {
+    const n = Number(b.dataset.go);
+    b.classList.toggle("on", n === step);
+    b.classList.toggle("done", n !== step && stepDone(n));
+  });
+  $("prevStep").style.visibility = step === 1 ? "hidden" : "visible";
+  $("nextStep").textContent = step < 4 ? `次へ：${STEP_NAMES[step + 1]} →` : "最初へもどる";
+  $("stepHint").textContent = [
+    "", "気に入った雰囲気を選んだら、次はコードです",
+    hasChords() ? "コードが並んだら、メロディをのせましょう" : "まずは4小節ぶんコードを並べてみましょう",
+    S.melody.length ? "Aメロができたら、仕上げでサビなどを足せます" : "「メロディ候補を3つ作る」から始めると簡単です",
+    "▶ 再生の横の「曲全体」で、構成どおりに通して聴けます",
+  ][step];
+}
+$("stepNav").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) goStep(Number(b.dataset.go)); });
+$("prevStep").addEventListener("click", () => goStep(step - 1));
+$("nextStep").addEventListener("click", () => goStep(step < 4 ? step + 1 : 1));
+// ステップ2・3のセクション切り替え
+document.querySelectorAll(".secbar").forEach(el => el.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.edit) { goStep(4); return; }
+  switchSection(Number(b.dataset.i));
+}));
+// 再生範囲（このセクション／曲全体）
+function syncScope() {
+  $("scopeSong").classList.toggle("on", $("songChk").checked);
+  $("scopeSec").classList.toggle("on", !$("songChk").checked);
+}
+$("scopeSec").addEventListener("click", e => { e.preventDefault(); $("songChk").checked = false; syncScope(); if (play) startPlayback(); });
+$("songChk").addEventListener("change", () => { syncScope(); if (play) startPlayback(); });
+// 上のバーが2段になっても、ステップの列がその下にくるように高さを覚えておく
+function fitBars() { document.documentElement.style.setProperty("--tb", document.querySelector(".topbar").offsetHeight + "px"); }
+window.addEventListener("resize", fitBars); fitBars();
+// キー・テンポの小窓は、外を押したら閉じる
+document.addEventListener("click", e => { if (!e.target.closest("#songset")) $("songset").open = false; });
+
 // --- 曲の構成 ---
 $("secTabs").addEventListener("click", e => {
   const el = e.target.closest(".sec-tab"); if (el) switchSection(Number(el.dataset.i));
@@ -2446,7 +2591,7 @@ $("secTips").addEventListener("click", e => {
   sabi[sabi.length - 1].shift = 1;
   learn("転調");
   renderSections();
-  toast("最後のサビを半音上げました。「曲全体」にチェックを入れて聴いてみましょう");
+  toast("最後のサビを半音上げました。▶ 再生の横の「曲全体」で聴いてみましょう");
 });
 // --- テンプレートで構成を作る（数字は M().chords の何番目か：0＝Ⅰ, 3＝Ⅳ, 4＝Ⅴ, 5＝Ⅵm …）---
 const TEMPLATES = {
@@ -2705,6 +2850,7 @@ function updateMelTools() {
   if (msel && msel.b >= S.barCount) msel = null;     // 小節数が減ったときなど
   $("mselLabel").textContent = !msel ? "なし（上のコード名を押して選ぶ）" : msel.a === msel.b ? `${msel.a + 1}小節目` : `${msel.a + 1}〜${msel.b + 1}小節目`;
   $("regenBtn").disabled = !msel;
+  $("meltools").hidden = !msel;                       // 小節を選んだときだけ道具を出す
   $("motifBtn").disabled = !msel || msel.b >= S.barCount - 1;
 }
 const inSel = n => msel && n.start >= msel.a * STEPS && n.start < (msel.b + 1) * STEPS;
@@ -3576,6 +3722,7 @@ renderGlossary();
 DEFAULT_SONG = snapshot();                       // まっさらな状態を覚えておく（「新しい曲」用）
 // 前回の続きを読み込む。URLに曲が入っていれば、そのあとで共有された曲を開く
 // （順番に checkpoint するので、共有された曲を開いても「↶」で自分の曲に戻れる）
+goStep(step);
 const restored = loadLocal();
 if (restored) refreshAll();
 checkpoint();          // 最初の状態を「元に戻す」の出発点として覚えておく
